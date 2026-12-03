@@ -129,11 +129,22 @@ class GiteaClient:
         """One PR from ``PROFILE_BRANCH`` with every ``path → (content, sha)`` (M11).
 
         A protected ``main`` takes gate-file updates only through the corridor;
-        while that PR is open, a re-run reports it instead of opening another."""
+        while that PR is open, a re-run reports it instead of opening another.
+        Gitea keeps the head branch after a merge, so a branch without an open PR
+        is a leftover: it is deleted and the update proposed afresh (M12)."""
         branch_path = f"/repos/{self.owner}/{repo}/branches/{PROFILE_BRANCH}"
         code, _ = self._request("GET", branch_path)
         if code == 200:
-            return f"pending: {PROFILE_BRANCH}"
+            pr_code, existing = self._request(
+                "GET", f"/repos/{self.owner}/{repo}/pulls/main/{PROFILE_BRANCH}"
+            )
+            if pr_code == 200 and existing.get("state") == "open":
+                return f"pending: {PROFILE_BRANCH}"
+            code, _ = self._request("DELETE", branch_path)
+            if code >= 400:
+                raise RuntimeError(
+                    f"gitea: could not delete the stale {PROFILE_BRANCH} on {repo} ({code})"
+                )
         changes: list[dict[str, str]] = []
         for path, (content, sha) in files.items():
             change = {

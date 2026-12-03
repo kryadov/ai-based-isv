@@ -257,11 +257,39 @@ def test_pending_proposal_is_not_duplicated() -> None:
         responses={
             ("POST", "/repos/o/demo/contents/.platform/project.yaml"): 403,
             ("GET", "/repos/o/demo/branches/platform/profile-update"): 200,
-        }
+            ("GET", "/repos/o/demo/pulls/main/platform/profile-update"): 200,
+        },
+        bodies={("GET", "/repos/o/demo/pulls/main/platform/profile-update"): {"state": "open"}},
     )
     url = rec.apply_check_profile("demo", stack="python", git_url="http://gitea-http:3000")
     assert url == "pending: platform/profile-update"
     assert not [p for m, p, _ in rec.calls if m == "POST" and p == "/repos/o/demo/pulls"]
+    assert not [p for m, p, _ in rec.calls if m == "DELETE"]
+
+
+@pytest.mark.parametrize("pr_code,pr_state", [(200, "closed"), (404, "")])
+def test_a_branch_left_over_from_a_merged_proposal_is_replaced(pr_code: int, pr_state: str) -> None:
+    # Gitea keeps the head branch after a merge: treating it as "pending" froze every
+    # later profile update of the repo (isv-product kept the pre-M12 semgrep job).
+    rec = Recorder(
+        responses={
+            ("POST", "/repos/o/demo/contents/.platform/project.yaml"): 403,
+            ("GET", "/repos/o/demo/branches/platform/profile-update"): 200,
+            ("GET", "/repos/o/demo/pulls/main/platform/profile-update"): pr_code,
+            ("DELETE", "/repos/o/demo/branches/platform/profile-update"): 204,
+            ("POST", "/repos/o/demo/contents"): 201,
+            ("POST", "/repos/o/demo/pulls"): 201,
+        },
+        bodies={
+            ("GET", "/repos/o/demo/pulls/main/platform/profile-update"): {"state": pr_state},
+            ("POST", "/repos/o/demo/pulls"): {"html_url": "http://g/o/demo/pulls/12"},
+        },
+    )
+    url = rec.apply_check_profile("demo", stack="python", git_url="http://gitea-http:3000")
+    assert url == "http://g/o/demo/pulls/12"
+    order = [(m, p) for m, p, _ in rec.calls]
+    delete = order.index(("DELETE", "/repos/o/demo/branches/platform/profile-update"))
+    assert delete < order.index(("POST", "/repos/o/demo/contents"))
 
 
 def test_profile_ensures_the_retry_label() -> None:
