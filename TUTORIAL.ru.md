@@ -41,10 +41,12 @@ kubectl -n platform get pods          # gitea, litellm, argocd, prometheus... в
 
 ```bash
 bao_get() {  # использование: bao_get <путь> <поле>
-  ./infra/scripts/toolbox.sh bash -c "kubectl -n platform exec \$(kubectl -n platform get pod -l app.kubernetes.io/name=openbao -o name) -- env BAO_ADDR=http://127.0.0.1:8200 BAO_TOKEN=\$(cat infra/.vault-root-token) bao kv get -field=$2 $1"
+  ./infra/scripts/toolbox.sh bash -c "kubectl -n platform exec -i \$(kubectl -n platform get pod -l app.kubernetes.io/name=openbao -o name) -- sh -c 'read -r T; BAO_TOKEN=\$T BAO_ADDR=http://127.0.0.1:8200 bao kv get -field=$2 $1' < infra/.vault-root-token"
 }
 bao_get secret/gitea/admin password
 ```
+
+Root-токен попадает в OpenBao через stdin, никогда не в командную строку (M12).
 
 | Что | Где | Вход |
 |---|---|---|
@@ -378,7 +380,5 @@ bash infra/scripts/platform.sh up --ref <ref>
 - Эмбеддинги и индексация кода.
 - Инвалидация baseline.
 - Воркеры на нескольких хостах.
-
-См. [TODO.ru.md](TODO.ru.md).
 
 См. [STATE.md](STATE.md) и [TODO.ru.md](TODO.ru.md).
