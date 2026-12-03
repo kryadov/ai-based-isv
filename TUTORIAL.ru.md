@@ -41,10 +41,12 @@ kubectl -n platform get pods          # gitea, litellm, argocd, prometheus... в
 
 ```bash
 bao_get() {  # использование: bao_get <путь> <поле>
-  ./infra/scripts/toolbox.sh bash -c "kubectl -n platform exec \$(kubectl -n platform get pod -l app.kubernetes.io/name=openbao -o name) -- env BAO_ADDR=http://127.0.0.1:8200 BAO_TOKEN=\$(cat infra/.vault-root-token) bao kv get -field=$2 $1"
+  ./infra/scripts/toolbox.sh bash -c "kubectl -n platform exec -i \$(kubectl -n platform get pod -l app.kubernetes.io/name=openbao -o name) -- sh -c 'read -r T; BAO_TOKEN=\$T BAO_ADDR=http://127.0.0.1:8200 bao kv get -field=$2 $1' < infra/.vault-root-token"
 }
 bao_get secret/gitea/admin password
 ```
+
+Root-токен попадает в OpenBao через stdin, никогда не в командную строку (M12).
 
 | Что | Где | Вход |
 |---|---|---|
@@ -189,6 +191,7 @@ bash infra/scripts/platform-sync.sh pull
 | Флоу падает с `done_when ... exited 2` | приёмочная команда не смогла собрать тесты (например, workspace не синхронизирован) — поправьте `SELFDEV_DONE_CMD` |
 | `platform-sync.sh pull` выходит с кодом 3 (`unpromoted`) | в Gitea есть смерженная работа, которой нет на GitHub — сначала `promote` |
 | Не работают вызовы моделей | проверьте ключи в `.env` → `bootstrap.sh litellm`; ошибки z.ai, кроме исчерпания лимита, намеренно не уходят в OpenRouter |
+| LiteLLM время от времени отвечает 500 `Connection error`; поды видят `CERTIFICATE_VERIFY_FAILED` | антивирус на хосте вскрывает HTTPS (здесь это был Kaspersky): хост доверяет его корню, поды и контейнеры — нет. Проверка: несколько раз `echo \| openssl s_client -connect api.z.ai:443 -servername api.z.ai \| grep issuer` — издателем не должен быть антивирус. Исключите `api.z.ai`, `openrouter.ai`, `github.com`, `*.githubusercontent.com` из проверки защищённых соединений |
 
 ## 8. Выкат в prod: канарейка с анализом метрик (M6)
 
@@ -326,7 +329,7 @@ bash infra/scripts/platform.sh restart | down
 2. **Разворачивает control plane.** Собирает образ `swarm-platform:<sha7>` и разворачивает agent_api с панелью как приложение Argo CD **`platform-control`** (namespace `platform`).
 3. **Запускает демона.** Контейнер `swarm-platform-daemon` работает с `--restart unless-stopped`, поэтому переживает закрытый терминал и перезапуск Rancher.
 
-**Панель:** http://localhost:30400/ui, пользователь `owner`. Каждый служебный эндпоинт на :30400 требует bearer-токен из OpenBao `secret/platform/api`. NodePort'ы стенда слушают на всех интерфейсах, поэтому API никогда не остаётся открытым. Сессия панели может *читать* списки, которые панель показывает; любое действие идёт через собственный `/ui/api` панели и записывается под вашим именем.
+**Панель:** http://localhost:30400/ui, пользователь `owner`. Каждый служебный эндпоинт на :30400 требует bearer-токен. У каждой идентичности свой токен в OpenBao `secret/platform/api` (M12): `daemon`, `worker`, `poller` и `token` для оператора (вы, приёмочные скрипты). Кластер хранит только их sha256-хэши. Решать HITL-запрос через API может только оператор (worker получит 403), а записи аудита фиксируют вызывающую идентичность. Ротация: `./infra/scripts/toolbox.sh bash infra/scripts/bootstrap.sh platform-token rotate [daemon|worker|poller|token|all]` — она перезапускает control plane и демон. Сессия панели может *читать* списки, которые панель показывает; любое действие идёт через собственный `/ui/api` панели и записывается под вашим именем.
 
 **Как дать платформе задачу**
 1. В репо нужен `.platform/project.yaml` с `intake: true`; `onboard` кладёт его из профиля проверок:
@@ -342,12 +345,12 @@ bash infra/scripts/platform.sh restart | down
    - создаёт запуск, планирует граф вершин, запускает агентов и комментирует план в issue;
    - решения о мерже появляются во **«Входящих»** панели;
    - когда все вершины готовы, он проверяет смерженный `main` командой `done_when` и комментирует вердикт.
-4. Одна issue — один запуск: чтобы повторить, заведите новую issue.
+4. Одна issue — один запуск. **Чтобы повторить упавшую задачу** (M12), повесьте на issue метку **`swarm-retry`** или нажмите **«Повторить»** у упавшего запуска во вкладке Swarm панели (роль admin). Оба способа создают новый запуск, если последний запуск задачи упал; у выполненной или ещё идущей задачи метка снимается с комментарием.
 
 **Ограничения:**
 - Одновременно не больше 2 активных запусков и 11 песочниц (пул NodePort); лишние задачи ждут.
 - Репо самой платформы подключается явно (`intake: false` в его `.platform/project.yaml`); его мержи в любом случае идут через HITL.
-- Перезапуск демона безопасен: следующий тик подхватывает незавершённые запуски, а истёкшие аренды забираются заново.
+- Перезапуск демона безопасен (M12): воркеры получают SIGTERM, сразу возвращают вершину (попытка не засчитывается) и сносят свою песочницу; у контейнера таймаут остановки 120 с. Следующий тик заново запускает воркеров для возвращённых вершин.
 - После перезапуска Rancher Desktop OpenBao поднимается запечатанным. Панель продолжает работать, но демон перезапускается, пока не сможет прочитать секреты: выполните `platform.sh up`, который сначала распечатывает OpenBao.
 
 **Обновление файлов гейтов.** `onboard` и `seed-demo` обновляют файлы профиля в уже защищённом репо **одним PR** (`platform/profile-update`), который мержится после CI.
@@ -360,20 +363,23 @@ bash infra/scripts/platform.sh up --ref <ref>
 ./infra/scripts/toolbox.sh bash infra/tests/m11_flow.sh   # e2e в Chromium + issue → мерж → канарейка, без помощи скрипта
 ```
 
-Только браузерный e2e: `PANEL_URL=… PANEL_USER=owner PANEL_PASSWORD=… PANEL_CARD_ID=… bash infra/tests/e2e/run.sh`.
+Только браузерный e2e: `PANEL_URL=… PANEL_USER=owner PANEL_PASSWORD=… PANEL_CARD_ID=… bash infra/tests/e2e/run.sh`. Против одноразового локального agent_api (так его гоняет GitHub CI): `bash infra/tests/e2e/ci.sh`.
 
-> ⚠ **NodePort'ы стенда доступны из вашей локальной сети.** Rancher Desktop пробрасывает их на `0.0.0.0`, а брандмауэр Windows разрешает входящие к `host-switch.exe` в профилях Private/Domain. Gitea, LiteLLM и Postgres закрыты паролем или ключом, но у task-source MCP (:30085) и Prometheus (:30090) авторизации нет. Считайте стенд видимым из LAN или ограничьте два правила брандмауэра «Rancher Desktop Networking … Exception».
+> ⚠ **Уберите NodePort'ы стенда из локальной сети (M12).** Rancher Desktop пробрасывает их на `0.0.0.0`, а его установщик пускает `host-switch.exe` в профилях Private/Domain. Один раз, в PowerShell **от администратора** в корне репо:
+> ```powershell
+> powershell -ExecutionPolicy Bypass -File infra\rancher\restrict-firewall.ps1          # только loopback
+> powershell -ExecutionPolicy Bypass -File infra\rancher\restrict-firewall.ps1 -Check   # без прав администратора
+> ```
+> `platform.sh status` показывает итог строкой `lan: …` (обновление Rancher может пересоздать правила; `-Revert` возвращает их). Эшелонированная защита: task-source MCP (:30085) ещё и требует свой bearer-токен (OpenBao `secret/mcp/task-source`). Prometheus (:30090) закрыт только брандмауэром.
 
 ## 13. Чего пока нет
 
 - OIDC/SSO.
 - Канбан «Конвейер».
 - Остальные автоматизации каталога (dep-updates, log-analysis, feedback-ingest, …).
-- Схема сервисных идентичностей сложнее одного общего API-токена; браузерный e2e в CI.
+- Ограниченные виртуальные ключи LiteLLM на запуск (песочницы пока ходят с мастер-ключом).
 - Эмбеддинги и индексация кода.
 - Инвалидация baseline.
 - Воркеры на нескольких хостах.
-
-См. [TODO.ru.md](TODO.ru.md).
 
 См. [STATE.md](STATE.md) и [TODO.ru.md](TODO.ru.md).

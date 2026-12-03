@@ -19,6 +19,8 @@ Real code appears via tracker tasks through the platform pipeline.
 
 # Issues with this label are picked up by the platform dispatcher (M11).
 INTAKE_LABEL = "swarm"
+# A human adds this to an issue whose run failed to get a new run (M12).
+RETRY_LABEL = "swarm-retry"
 # Branch of the single PR that carries profile updates into a protected main.
 PROFILE_BRANCH = "platform/profile-update"
 
@@ -127,11 +129,22 @@ class GiteaClient:
         """One PR from ``PROFILE_BRANCH`` with every ``path → (content, sha)`` (M11).
 
         A protected ``main`` takes gate-file updates only through the corridor;
-        while that PR is open, a re-run reports it instead of opening another."""
+        while that PR is open, a re-run reports it instead of opening another.
+        Gitea keeps the head branch after a merge, so a branch without an open PR
+        is a leftover: it is deleted and the update proposed afresh (M12)."""
         branch_path = f"/repos/{self.owner}/{repo}/branches/{PROFILE_BRANCH}"
         code, _ = self._request("GET", branch_path)
         if code == 200:
-            return f"pending: {PROFILE_BRANCH}"
+            pr_code, existing = self._request(
+                "GET", f"/repos/{self.owner}/{repo}/pulls/main/{PROFILE_BRANCH}"
+            )
+            if pr_code == 200 and existing.get("state") == "open":
+                return f"pending: {PROFILE_BRANCH}"
+            code, _ = self._request("DELETE", branch_path)
+            if code >= 400:
+                raise RuntimeError(
+                    f"gitea: could not delete the stale {PROFILE_BRANCH} on {repo} ({code})"
+                )
         changes: list[dict[str, str]] = []
         for path, (content, sha) in files.items():
             change = {
@@ -237,6 +250,7 @@ class GiteaClient:
             else None
         )
         self.ensure_label(repo, INTAKE_LABEL, "#2f5bd3", "the platform picks this issue up (M11)")
+        self.ensure_label(repo, RETRY_LABEL, "#d97706", "run a failed swarm task again (M12)")
         var_path = f"/repos/{self.owner}/{repo}/actions/variables/PLATFORM_GIT_URL"
         code, _ = self._request("POST", var_path, {"value": git_url})
         if code == 409:
