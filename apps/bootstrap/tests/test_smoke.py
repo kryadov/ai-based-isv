@@ -22,7 +22,7 @@ def test_check_reports_known_tools(monkeypatch: pytest.MonkeyPatch) -> None:
     output = result.output
     for tool in ("docker", "k3d", "helm", "kubectl", "uv", "gh", "psql"):
         assert tool in output
-    # No GPU on the stand: models come from an external API, not host Ollama.
+    # Models are external APIs only: no model server is a prerequisite.
     assert "ollama" not in output
 
 
@@ -59,3 +59,9 @@ def test_check_follows_swarm_cluster_env(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setenv("SWARM_CLUSTER", "rancher-desktop")
     result = runner.invoke(app, ["check"])
     assert " k3d " not in result.output
+
+
+def test_init_offers_no_model_choice() -> None:
+    result = runner.invoke(app, ["init", "--help"])
+    assert result.exit_code == 0
+    assert "--llm" not in result.output

@@ -47,7 +47,7 @@ services:
     namespace: $NS
     image: $litellm_image
     endpoint: http://localhost:30084/v1
-    model_backend: OpenRouter API (qwen3 -> z-ai/glm-5.3, qwen-coder -> deepseek/deepseek-v4.1-flash)
+    model_backend: z.ai GLM Coding Plan (agent, reviewer -> glm-5.3); OpenRouter only on the z.ai limit
 EOF
 echo "env.yaml generated:"
 cat "$ROOT/env.yaml"

@@ -411,8 +411,8 @@ section_openproject() {
 }
 
 section_litellm() {
-  # Model gateway. Master key → OpenBao + Secret. Models come from external
-  # APIs (no GPU on the stand): z.ai GLM Coding Plan first, OpenRouter as the
+  # Model gateway. Master key → OpenBao + Secret. Full external models only:
+  # z.ai GLM Coding Plan first, OpenRouter as the
   # fallback ONLY on the z.ai plan limit (infra/litellm/deployment.yaml). Provider keys:
   # .env (owner) → OpenBao secret/litellm/{zai,openrouter} → Secret litellm-provider.
   local mk zkey okey
@@ -443,16 +443,13 @@ section_litellm() {
     --from-file=zai_limit_gate.py="$ROOT/litellm/zai_limit_gate.py" \
     --dry-run=client -o yaml | kubectl apply -f - >/dev/null
   kubectl apply -f "$ROOT/litellm/deployment.yaml"
-  # Drop the host-alias pin left by the former host-Ollama setup (no-op if absent).
-  kubectl -n "$NS" patch deploy litellm --type=json \
-    -p '[{"op":"remove","path":"/spec/template/spec/hostAliases"}]' >/dev/null 2>&1 || true
   kubectl -n "$NS" rollout restart deploy/litellm
   kubectl -n "$NS" rollout status deploy/litellm --timeout=600s
   local code i
   code=""
   for i in $(seq 1 12); do
     code="$(bcurl "$mk" -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
-      -d '{"model":"qwen-coder","messages":[{"role":"user","content":"ping"}],"max_tokens":16}' \
+      -d '{"model":"agent","messages":[{"role":"user","content":"ping"}],"max_tokens":64}' \
       http://localhost:30084/v1/chat/completions || true)"
     [ "$code" = "200" ] && break
     sleep 10

@@ -12,8 +12,6 @@ from pydantic import BaseModel, Field
 
 TRACKER_DEPLOY = "deploy-openproject"
 TRACKER_EXISTING = "connect-existing"
-LLM_HOST_OLLAMA = "host-ollama"
-LLM_EXTERNAL = "external-api"
 
 
 class Profile(BaseModel):
@@ -27,7 +25,6 @@ class Profile(BaseModel):
     tracker_existing_url: str = Field(
         default="", description="URL of the existing tracker (if connect-existing)"
     )
-    llm: str = Field(default=LLM_HOST_OLLAMA, description="models: host-ollama | external-api")
     demo: bool = Field(default=True, description="seed the isv-product demo repo")
 
 
