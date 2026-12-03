@@ -191,6 +191,7 @@ bash infra/scripts/platform-sync.sh pull
 | Флоу падает с `done_when ... exited 2` | приёмочная команда не смогла собрать тесты (например, workspace не синхронизирован) — поправьте `SELFDEV_DONE_CMD` |
 | `platform-sync.sh pull` выходит с кодом 3 (`unpromoted`) | в Gitea есть смерженная работа, которой нет на GitHub — сначала `promote` |
 | Не работают вызовы моделей | проверьте ключи в `.env` → `bootstrap.sh litellm`; ошибки z.ai, кроме исчерпания лимита, намеренно не уходят в OpenRouter |
+| LiteLLM время от времени отвечает 500 `Connection error`; поды видят `CERTIFICATE_VERIFY_FAILED` | антивирус на хосте вскрывает HTTPS (здесь это был Kaspersky): хост доверяет его корню, поды и контейнеры — нет. Проверка: несколько раз `echo \| openssl s_client -connect api.z.ai:443 -servername api.z.ai \| grep issuer` — издателем не должен быть антивирус. Исключите `api.z.ai`, `openrouter.ai`, `github.com`, `*.githubusercontent.com` из проверки защищённых соединений |
 
 ## 8. Выкат в prod: канарейка с анализом метрик (M6)
 

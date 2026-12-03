@@ -189,6 +189,7 @@ The first platform change made this way: Gitea PR #3 → GitHub PR #29 (release 
 | Flow fails with `done_when ... exited 2` | the acceptance command could not collect tests (e.g. workspace not synced): fix `SELFDEV_DONE_CMD` |
 | `platform-sync.sh pull` exits 3 (`unpromoted`) | Gitea has merged work not yet on GitHub — run `promote` first |
 | Model calls fail | check `.env` keys → `bootstrap.sh litellm`; z.ai errors other than its limit are not rerouted to OpenRouter by design |
+| LiteLLM answers 500 `Connection error` now and then; pods see `CERTIFICATE_VERIFY_FAILED` | an antivirus inspects HTTPS on the host (Kaspersky did here): the host trusts its root, pods and containers do not. Check: `echo \| openssl s_client -connect api.z.ai:443 -servername api.z.ai \| grep issuer` a few times — the issuer must not be the antivirus. Exclude `api.z.ai`, `openrouter.ai`, `github.com`, `*.githubusercontent.com` from encrypted-connection scanning |
 
 ## 8. Deploy to prod: canary with metric analysis (M6)
 

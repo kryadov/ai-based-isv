@@ -111,6 +111,10 @@
 - [ ] Acceptance flows (`infra/tests/*_flow.sh`) still pass some secrets on argv (`kubectl exec … BAO_TOKEN=…`, `curl -H "Authorization…"`): move them to the bootstrap helpers (`vcli`, `tcurl`/`bcurl`).
 - [ ] Prometheus (:30090) has no auth of its own (firewall only): an auth proxy, or drop the NodePort and reach it through the observability MCP / port-forward.
 - [ ] Per-identity tokens are not yet *scoped* beyond HITL decisions (e.g. a worker may still post `/runs`); route-level permissions per identity.
+- [ ] **Gates hand unfixable CI failures to the agent.** A red job caused by a protected gate path (`.gitea/**`, e.g. the pre-M12 semgrep step) still opens a fix session the agent cannot win: it idles to `fix_session_timeout` (10 min) and the vertex fails terminally (m11 run 37, `isv-product#18`). Detect failures outside the agent's allowed paths and escalate to the Inbox at once.
+- [ ] **The project registry is incomplete.** `infra/projects.yaml` lists only `ai-based-isv`; `isv-product`, `ts-greeter`, `org-memory` were seeded without a record. Re-running `onboard` to refresh a profile rewrites the record with the default `--reason`. Split "refresh profile" from "register", and backfill the records.
+- [ ] **The Gitea runner fetches `actions/checkout` from github.com on every job;** a TLS handshake timeout fails the job (seen 2026-12-03). Mirror the actions into Gitea (or a runner-side action cache).
+- [x] Profile updates were frozen by a leftover `platform/profile-update` branch (Gitea keeps the head branch after a merge, and the client read any branch as "pending") — **fixed in M12**: a branch without an open PR is deleted and the update re-proposed.
 
 ## M10 follow-ups (2026-11-16)
 
