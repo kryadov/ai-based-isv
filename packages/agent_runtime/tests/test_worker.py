@@ -271,7 +271,7 @@ def _settings(tmp_path: Path, repo_url: str) -> WorkerSettings:
         repo_url=repo_url,
         base_branch="main",
         litellm_base_url="http://litellm.test/v1",
-        model="litellm/qwen-coder",
+        model="litellm/agent",
         memory_enabled=False,  # memory tests inject a FakeMemory explicitly
     )
 

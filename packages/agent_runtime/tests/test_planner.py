@@ -108,7 +108,7 @@ def _as_json(plans: list[VertexPlan]) -> dict[str, Any]:
 async def _plan(client: httpx.AsyncClient) -> list[VertexPlan]:
     async with client as http:
         return await plan_task(
-            http, base_url="http://l/v1", api_key="k", model="qwen3",
+            http, base_url="http://l/v1", api_key="k", model="agent",
             title="text utils", body="add three utils and a doc page", allowed=ALLOWED,
         )  # fmt: skip
 

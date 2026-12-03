@@ -69,7 +69,7 @@ def test_parse_lessons_bare_fenced_and_prose() -> None:
     assert parse_lessons('{"lessons": [{"title": "", "body": "x"}, "junk"]}') == []
 
 
-async def test_extract_lessons_calls_light_model() -> None:
+async def test_extract_lessons_calls_the_agent_alias() -> None:
     seen: dict[str, Any] = {}
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -82,13 +82,13 @@ async def test_extract_lessons_calls_light_model() -> None:
             http,
             base_url="http://litellm/v1",
             api_key="k",
-            model="qwen-coder",
+            model="agent",
             task="add /api/time",
             changed=["src/a.py"],
             review_summary="clean",
         )
     assert lessons == [{"title": "keep routes thin", "body": "x"}]
-    assert seen["model"] == "qwen-coder"
+    assert seen["model"] == "agent"
     assert "add /api/time" in seen["messages"][-1]["content"]
 
 

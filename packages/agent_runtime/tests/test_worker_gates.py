@@ -16,7 +16,7 @@ def _settings(tmp_path: Path, **extra: object) -> WorkerSettings:
         workspace_dir=tmp_path,
         repo_url="http://gitea:3000/swarm-lab/x.git",
         litellm_base_url="http://litellm/v1",
-        model="litellm/qwen3",
+        model="litellm/agent",
         **extra,  # type: ignore[arg-type]
     )
 

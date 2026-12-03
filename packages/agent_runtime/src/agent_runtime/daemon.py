@@ -35,6 +35,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from agent_runtime.dispatcher import Dispatcher, Task
 from agent_runtime.planner import plan_task
 from agent_runtime.project_config import ProjectConfig
+from agent_runtime.settings import AGENT_ALIAS
 from agent_runtime.swarm import JudgeVerdict, _check_main_factory, judge_run, post_plan, worker_env
 from agent_runtime.vault_broker import AGENT_TOKEN_PATH, VaultBrokerError, read_gitea_token
 
@@ -57,8 +58,8 @@ class DaemonSettings(BaseSettings):
     interval_s: float = 30.0
     max_active_runs: int = 2
     sandbox_cap: int = 11
-    model: str = "litellm/qwen3"
-    planner_model: str = "qwen3"
+    model: str = f"litellm/{AGENT_ALIAS}"
+    planner_model: str = AGENT_ALIAS
     session_timeout_s: int = 600
     shutdown_grace_s: float = 60.0  # M12: workers release their vertex, then are killed
     host_litellm_url: str = "http://localhost:30084/v1"

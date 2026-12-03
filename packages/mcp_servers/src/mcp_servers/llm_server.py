@@ -31,7 +31,7 @@ def create_llm_server(
     *,
     base_url: str,
     api_key: str,
-    default_model: str = "qwen3",
+    default_model: str = "agent",
     http: httpx.AsyncClient | None = None,
 ) -> FastMCP:
     """Build the llm server over one LiteLLM gateway (``http`` is a test seam)."""
@@ -81,7 +81,7 @@ def main() -> None:
     app = create_llm_server(
         base_url=os.environ["LITELLM_BASE_URL"],
         api_key=os.environ["LITELLM_API_KEY"],
-        default_model=os.environ.get("LLM_DEFAULT_MODEL", "qwen3"),
+        default_model=os.environ.get("LLM_DEFAULT_MODEL", "agent"),
     )
     # FastMCP (not Flask) bound in a pod; the NetworkPolicy is the boundary.
     # nosemgrep: python.flask.security.audit.app-run-param-config.avoid_app_run_with_bad_host

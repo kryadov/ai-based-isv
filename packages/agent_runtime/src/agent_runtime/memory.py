@@ -2,9 +2,9 @@
 
 - :class:`MemoryClient` talks to the control plane's ``/memory`` API. It is
   FAIL-OPEN: a memory outage never fails a vertex (callers audit the skip).
-- :func:`extract_lessons` is the light **memory-extractor** role: the task, the
+- :func:`extract_lessons` is the **memory-extractor** role: the task, the
   changed files and the review summary → at most two lessons (JSON), via the
-  light LiteLLM alias. Anything unparseable yields no lessons.
+  ``agent`` LiteLLM alias. Anything unparseable yields no lessons.
 - :func:`memory_prompt_section` renders a memory slice for the agent prompt.
 """
 

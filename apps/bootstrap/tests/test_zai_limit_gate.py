@@ -50,7 +50,7 @@ def _pre(gate: Any, model: str) -> dict[str, Any]:
 
 def test_fallbacks_disabled_while_zai_has_quota() -> None:
     gate = _gate([0.0])
-    for model in ("qwen3", "qwen-coder", "reviewer"):
+    for model in ("agent", "reviewer"):
         assert _pre(gate, model)["disable_fallbacks"] is True, model
 
 
@@ -58,24 +58,24 @@ def test_zai_429_opens_openrouter_for_the_cooldown() -> None:
     now = [0.0]
     gate = _gate(now)
     _fail(gate, _failure(429))
-    assert "disable_fallbacks" not in _pre(gate, "qwen3")
+    assert "disable_fallbacks" not in _pre(gate, "agent")
     now[0] = 299.0
-    assert "disable_fallbacks" not in _pre(gate, "qwen-coder")
+    assert "disable_fallbacks" not in _pre(gate, "reviewer")
     now[0] = 301.0
-    assert _pre(gate, "qwen3")["disable_fallbacks"] is True
+    assert _pre(gate, "agent")["disable_fallbacks"] is True
 
 
 def test_non_limit_zai_errors_never_open_openrouter() -> None:
     gate = _gate([0.0])
     for status in (400, 401, 404, 408, 500, 502, 503):
         _fail(gate, _failure(status))
-    assert _pre(gate, "qwen3")["disable_fallbacks"] is True
+    assert _pre(gate, "agent")["disable_fallbacks"] is True
 
 
 def test_openrouter_429_does_not_count_as_zai_limit() -> None:
     gate = _gate([0.0])
     _fail(gate, _failure(429, "https://openrouter.ai/api/v1"))
-    assert _pre(gate, "qwen3")["disable_fallbacks"] is True
+    assert _pre(gate, "agent")["disable_fallbacks"] is True
 
 
 def test_rate_limit_error_class_without_status_counts() -> None:
@@ -84,21 +84,21 @@ def test_rate_limit_error_class_without_status_counts() -> None:
 
     gate = _gate([0.0])
     _fail(gate, {"exception": RateLimitError("limit"), "litellm_params": {"api_base": ZAI}})
-    assert "disable_fallbacks" not in _pre(gate, "qwen3")
+    assert "disable_fallbacks" not in _pre(gate, "agent")
 
 
 def test_api_base_from_standard_logging_object() -> None:
     gate = _gate([0.0])
     _fail(gate, {"exception": _Err(429), "standard_logging_object": {"api_base": ZAI}})
-    assert "disable_fallbacks" not in _pre(gate, "qwen3")
+    assert "disable_fallbacks" not in _pre(gate, "agent")
 
 
 def test_other_models_untouched_and_garbage_ignored() -> None:
     gate = _gate([0.0])
-    assert "disable_fallbacks" not in _pre(gate, "qwen3-openrouter")
+    assert "disable_fallbacks" not in _pre(gate, "agent-openrouter")
     _fail(gate, {})
     _fail(gate, {"exception": None, "litellm_params": None})
-    assert _pre(gate, "qwen3")["disable_fallbacks"] is True
+    assert _pre(gate, "agent")["disable_fallbacks"] is True
 
 
 def test_module_exports_proxy_instance() -> None:

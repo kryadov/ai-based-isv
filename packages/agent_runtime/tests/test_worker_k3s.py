@@ -27,7 +27,7 @@ def _settings(tmp_path: Path, **overrides: Any) -> WorkerSettings:
         "run_id": 30,
         "repo_url": "http://127.0.0.1:30080/swarm-lab/target-scratch",
         "litellm_base_url": "http://litellm.platform.svc.cluster.local:4000",
-        "model": "litellm/qwen3",
+        "model": "litellm/agent",
         "litellm_api_key": "sk-master",
         "workspace_dir": tmp_path / "ws",
     }

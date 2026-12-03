@@ -37,6 +37,7 @@ from agent_runtime.done_when import parse_done_when, validate_done_when
 from agent_runtime.gitops import _git_env
 from agent_runtime.memory import MemoryClient
 from agent_runtime.planner import VertexPlan, plan_task
+from agent_runtime.settings import AGENT_ALIAS
 
 TERMINAL = frozenset({"done", "failed"})
 
@@ -194,7 +195,7 @@ async def _main(argv: list[str] | None = None) -> int:
     p_plan.add_argument("--body", default="")
     p_plan.add_argument("--allowed", required=True)
     p_plan.add_argument("--done-cmd", required=True)
-    p_plan.add_argument("--model", default="qwen3")
+    p_plan.add_argument("--model", default=AGENT_ALIAS)
     p_run = sub.add_parser("run")
     p_run.add_argument("--workers", type=int, default=3)
     p_run.add_argument("--timeout", type=float, default=5400.0)
