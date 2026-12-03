@@ -39,7 +39,7 @@
 **Interfaces:**
 - Produces: пин версии (точный тег образа), рабочие флаги `opencode serve` (порт, hostname), способ конфига провайдера (LiteLLM OpenAI-compatible endpoint + model alias), форма SSE-событий и ответа `GET .../diff` — всё фиксируется в заметке и используется в Tasks 6–7 и константе `OPENCODE_IMAGE`.
 
-- [ ] **Step 1: Запустить в docker** `ghcr.io/anomalyco/opencode:<актуальный versioned tag>` с `serve`, LLM — LiteLLM `:30084` (qwen2.5-coder:7b). Подобрать флаги/config провайдера, чтобы сессия отвечала.
+- [ ] **Step 1: Запустить в docker** `ghcr.io/anomalyco/opencode:<актуальный versioned tag>` с `serve`, LLM — LiteLLM `:30084` (alias `agent`). Подобрать флаги/config провайдера, чтобы сессия отвечала.
 - [ ] **Step 2: Прогнать по REST** один промпт: создать сессию, отправить сообщение, прочитать SSE-стрим, забрать diff — зафиксировать точные пути эндпоинтов и форму событий (JSON-примеры — в заметку).
 - [ ] **Step 3: Записать заметку** (версия образа, флаги, эндпоинты, примеры SSE/diff, время ответа модели) — это контракт для Tasks 6–7. Спайк в git не кодится.
 

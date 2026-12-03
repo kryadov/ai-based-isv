@@ -74,7 +74,7 @@ def test_provider_keys_come_from_an_optional_secret() -> None:
         assert ref == {"name": "litellm-provider", "key": key, "optional": True}
 
 
-def test_bootstrap_has_no_host_ollama_wiring() -> None:
+def test_bootstrap_has_no_host_model_wiring() -> None:
     text = BOOTSTRAP.read_text(encoding="utf-8")
     assert "host.lima.internal" not in text
     assert "getent hosts" not in text  # no host-IP discovery for a host model server
@@ -105,7 +105,7 @@ def test_dotenv_is_gitignored_but_example_is_not() -> None:
 
 def test_aliases_are_roles_on_full_models() -> None:
     # Owner directive (2026-12-04): full external models only — aliases name a
-    # role, never a model, and none routes to a flash/cheap or local model.
+    # role, never a model, and none routes to a flash/cheap or self-hosted model.
     models = _models()
     assert set(models) == {"agent", "agent-openrouter", "reviewer", "reviewer-fallback"}
     assert _fallbacks() == {"agent": ["agent-openrouter"], "reviewer": ["reviewer-fallback"]}

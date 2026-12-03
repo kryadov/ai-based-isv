@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 from bootstrap.cli import app
-from bootstrap.prereq import check_all
+from bootstrap.prereq import CHECKS, check_all
 from typer.testing import CliRunner
 
 from bootstrap import __version__
@@ -23,7 +23,7 @@ def test_check_reports_known_tools(monkeypatch: pytest.MonkeyPatch) -> None:
     for tool in ("docker", "k3d", "helm", "kubectl", "uv", "gh", "psql"):
         assert tool in output
     # Models are external APIs only: no model server is a prerequisite.
-    assert "ollama" not in output
+    assert set(CHECKS) <= {"docker", "k3d", "helm", "kubectl", "uv", "gh", "psql"}
 
 
 def test_check_all_returns_results() -> None:
@@ -52,7 +52,7 @@ def test_required_tools_rancher_desktop_drops_k3d() -> None:
     assert "k3d" not in tools
     for tool in ("docker", "helm", "kubectl", "uv", "gh", "psql"):
         assert tool in tools
-    assert "ollama" not in tools
+    assert set(tools) == {"docker", "helm", "kubectl", "uv", "gh", "psql"}
 
 
 def test_check_follows_swarm_cluster_env(monkeypatch: pytest.MonkeyPatch) -> None:

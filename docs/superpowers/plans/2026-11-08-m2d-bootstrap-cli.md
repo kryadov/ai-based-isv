@@ -4,14 +4,14 @@
 
 **Goal:** CLI `bootstrap`: вопросник (цель, трекер, LLM, demo) → профиль `infra/env.local.yaml` → идемпотентное применение секций L0 → засев demo-репо в Gitea → env-манифест. Приёмка: CLI на живом стенде идемпотентно проходит все секции и засевает demo-репо (API-проверка).
 
-**Architecture:** typer-CLI поверх существующих секций `infra/scripts/bootstrap.sh` (subprocess, вывод стримится); профиль — `infra/env.local.yaml` (gitignored); засев — Gitea API токеном из OpenBao. Детектор prerequisites (docker/k3d/helm/kubectl/uv/gh/ollama).
+**Architecture:** typer-CLI поверх существующих секций `infra/scripts/bootstrap.sh` (subprocess, вывод стримится); профиль — `infra/env.local.yaml` (gitignored); засев — Gitea API токеном из OpenBao. Детектор prerequisites (docker/k3d/helm/kubectl/uv/gh).
 
 **Spec:** `docs/superpowers/specs/2026-11-07-swarm-dev-platform-design.md` §10 M2d; addendum §6.1
 
 ## Global Constraints
 
 - Python ≥3.12, typer, mypy --strict, ruff; не хранить секреты в профиле.
-- Вопросы: (1) цель: ноутбук/k3d [default]; (2) трекер: deploy OpenProject | connect existing (URL/токен — v0: только OpenProject, existing — заглушка-подсказка); (3) LLM: host Ollama [default] | внешний ключ (v0: заглушка); (4) demo-репо: yes [default].
+- Вопросы: (1) цель: ноутбук/k3d [default]; (2) трекер: deploy OpenProject | connect existing (URL/токен — v0: только OpenProject, existing — заглушка-подсказка); (3) demo-репо: yes [default].
 - Приёмка (критерий спеки §10 M2d): CLI non-interactive на живом стенде → все секции зелёные, demo-репо в Gitea существует, env.yaml консистентен.
 
 ## Tasks

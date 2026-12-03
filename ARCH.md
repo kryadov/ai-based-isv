@@ -50,8 +50,8 @@ flowchart TB
         end
         AG["agent workers\n(M3+: claim vertices)"]
     end
-    ZAI["(z.ai GLM Coding Plan\nqwen3 → glm-5.3\nqwen-coder → glm-5.3-flash)"]
-    ORT["(OpenRouter API — only on the z.ai limit\nglm-5.3 / deepseek-v4.1-flash / kimi)"]
+    ZAI["(z.ai GLM Coding Plan\nagent, reviewer → glm-5.3)"]
+    ORT["(OpenRouter API — only on the z.ai limit\nglm-5.3 / kimi-k3.1-pro)"]
     LL -->|primary, keys from OpenBao| ZAI
     LL -.->|on plan limit 429| ORT
     GH["GitHub (public)\ncanonical repo of this platform + CI"] -.-> AR
@@ -230,9 +230,9 @@ admitted. Humans hold separate accounts with HITL rights only.
 | **architect** | specialist | review spec/design, invariants, reuse proposals, drift checks | spec + review | git read, memory |
 | **developer** | executor | implement one vertex (code + local tests), respond to bot-review findings | execution (open-code harness) | git, gitea, ci, litellm |
 | **tester** | specialist/executor | write/maintain tests, flaky hunter, coverage gaps, release-candidate acceptance runs | execution + release | git, ci, evals |
-| **reviewer (bot)** | light agent | first-pass code review on PRs, dedup findings, severity labels | gates | gitea, ci read |
+| **reviewer (bot)** | agent | first-pass code review on PRs, dedup findings, severity labels | gates | gitea, ci read |
 | **security** | specialist | SAST/dependency/secret scanning review, threat modeling, safe-harness audit | gates + automations | ci read, scanners |
-| **judge** | light agent | completion judgment: `done_when` evidence check, session-log sanity — code validates, judge double-checks | per vertex + run | memory read |
+| **judge** | agent | completion judgment: `done_when` evidence check, session-log sanity — code validates, judge double-checks | per vertex + run | memory read |
 | **support** | executor | support tickets, post-mortem drafts, regression reproductions | support loop | tracker, git, observability |
 | **maintenance (janitor)** | executor | sweeps: dead code, orphaned tests, docs/OpenAPI drift, memory hygiene | automations | git, ci |
 | **release** | executor | distribution builds: dist/archive, Docker images, checksums+SBOM (external projects, §13.5) | release channel | gitea registry, ci |
@@ -271,7 +271,7 @@ Write rights by role; semantic changes only via PR; "published" ≠ "improves re
 - **Write-back** by the worker on vertex close, fail-open:
   - `deploy` (success marker) or `postmortem` (rollback);
   - `failure` (terminal fail, exhausted attempts);
-  - `lesson` from the **memory-extractor** (light model, at most 2 per task).
+  - `lesson` from the **memory-extractor** (`agent` alias, at most 2 per task).
 - **Retrieval at vertex start:** the slice goes into the agent prompt ("Project memory (lessons from earlier tasks — follow them)"), and its ids into the session log (`memory_slice`).
 - **Org memory:** the Gitea repo `swarm-lab/org-memory` holds `lessons/` and `reuse-catalog.yaml` (reuse catalog v1), under the docs check profile.
   - `org-bootstrap memory promote --episode N` opens a human-reviewed PR.

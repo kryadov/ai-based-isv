@@ -14,7 +14,7 @@ Coding-вершины требуют зрелый кодинг-harness (тулы
 - Тонкий Python-клиент генерируется из `/openapi.json` (официальный Python SDK — alpha и генерирован по V1 API).
 - Pin версии образа `ghcr.io/anomalyco/opencode`; storage изолирован на воркер (`OPENCODE_DB`/volume) — несколько serve с общим `$HOME` теряют сессии (#30302).
 - VET-манифест пополняется полями harness: версия образа, конфиг permissions, resolved_model.
-- **PydanticAI остаётся** для лёгких reasoning-ролей: spec self-eval, бот-ревьюер, judge, memory-extractor, консолидация памяти (structured outputs, без песочницы).
+- **PydanticAI остаётся** для reasoning-ролей без песочницы: spec self-eval, бот-ревьюер, judge, memory-extractor, консолидация памяти (structured outputs, без песочницы).
 
 ## Альтернативы
 
@@ -30,3 +30,13 @@ Coding-вершины требуют зрелый кодинг-harness (тулы
 ## Условия пересмотра
 
 Нестабильность OpenCode API (V2→V3 ломает контракт) или потребность в мульти-harness — расширение `Executor` вторым адаптером (Codex первым кандидатом).
+
+
+## Amendment (2026-12-04): full models only
+
+Owner directive: the platform uses only full external models (GLM, Claude and the
+like); there is no light/cheap model tier and no self-hosted inference. Every role —
+the OpenCode harness and the sandbox-free reasoning roles alike — calls a LiteLLM
+**role alias** (`agent`, `reviewer`), never a model name; the model behind an alias
+is chosen in `infra/litellm/deployment.yaml`. A repo-wide test
+(`apps/bootstrap/tests/test_no_light_models.py`) keeps leftover names out.

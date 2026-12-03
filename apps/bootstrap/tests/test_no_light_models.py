@@ -19,8 +19,9 @@ EXEMPT = {
     "apps/bootstrap/tests/test_no_light_models.py",
 }
 LEFTOVERS = re.compile(
-    r"qwen|glm-5\.3-flash|deepseek|host-ollama|light[ -]model|light reasoning"
-    r"|лёгк[а-я]* модел|легк[а-я]* модел",
+    r"qwen|glm-5\.3-flash|deepseek|ollama|light[ -]model|light reasoning|light agent"
+    r"|local (inference|model|llm)|\bGPU\b"
+    r"|лёгк[а-я]* (модел|агент)|легк[а-я]* (модел|агент)|локальн[а-я]* (инференс|модел|llm)",
     re.IGNORECASE,
 )
 TEXT = {".md", ".py", ".sh", ".yaml", ".yml", ".toml", ".ps1", ".json", ".txt", ".html", ".js"}

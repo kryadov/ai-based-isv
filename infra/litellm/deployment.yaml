@@ -1,6 +1,6 @@
 # LiteLLM gateway — single entry point for agent model access (spec §7.8).
 # Full external models only (owner directive, 2026-12-04): no light/cheap tier,
-# no local inference.
+# nothing self-hosted.
 # Primary: z.ai GLM Coding Plan (owner's subscription, OpenAI-compatible
 # coding endpoint). OpenRouter (metered) is used ONLY after z.ai reports its
 # plan limit (HTTP 429) — other z.ai errors are retried on z.ai and surface
