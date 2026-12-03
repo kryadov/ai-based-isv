@@ -3,7 +3,9 @@
 > Read this file FIRST. Then `ARCH.md` (how it works, diagrams), `AGENTS.md` (rules), `TODO.md` (backlog).
 > This file is updated at the end of EVERY increment. If your findings contradict it — verify, then update it.
 
-**Current (2026-12-04): M12 "hardening" is CLOSED — release v1.2.0.** Design `docs/superpowers/specs/2026-11-23-m12-hardening-design.md`, plan `docs/superpowers/plans/2026-11-23-m12-hardening.md`. What changed:
+**Current (2026-12-04): full external models only — LiteLLM role aliases `agent` and `reviewer`.** Owner directive: no light/cheap model tier, nothing self-hosted, no Ollama-era names. `agent` (executor harness `litellm/agent`, planner, judge, memory-extractor, llm MCP default) and `reviewer` both route to z.ai `glm-5.3`; OpenRouter fallbacks (still only after a z.ai 429) are `z-ai/glm-5.3` and `kimi-k3.1-pro`. `qwen3`/`qwen-coder` are gone (LiteLLM answers 400). The questionnaire has no model choice. ADR 0002 amended; a repo-wide guard test (`apps/bootstrap/tests/test_no_light_models.py`) rejects the old names and light/local-model wording. Obsolete documents about the GPU/Ollama move and cheap-model routing were deleted. Design `docs/superpowers/specs/2026-12-04-model-aliases-design.md`, plan `docs/superpowers/plans/2026-12-04-model-aliases.md`. Next: TODO "M12 follow-ups" (first: gates escalate CI failures the agent cannot fix).
+
+**Earlier (2026-12-04): M12 "hardening" is CLOSED — release v1.2.0.** Design `docs/superpowers/specs/2026-11-23-m12-hardening-design.md`, plan `docs/superpowers/plans/2026-11-23-m12-hardening.md`. What changed:
 - **LAN exposure (owner decision: both).** `infra/rancher/restrict-firewall.ps1` narrows Rancher Desktop's host-switch allow rules to loopback; `platform.sh status` prints `lan: …` (`-Check`, no admin). **The owner still has to run it once from an elevated PowerShell** — until then status says `EXPOSED`. The task-source MCP (:30085) requires a bearer token (`MCP_AUTH_TOKEN`, OpenBao `secret/mcp/task-source`); verified live: 401 without, 200 with.
 - **Per-identity service tokens.** `secret/platform/api` fields `daemon`, `worker`, `poller`, `token` (= operator); the cluster Secret holds sha256 hashes only (`AGENT_API_SERVICE_TOKENS`); only the operator decides HITL over the API (worker → 403, verified live); audit rows carry `identity`; `bootstrap.sh platform-token rotate [id|all]`.
 - **Secrets never on argv** anywhere in `bootstrap.sh` (OpenBao root token, unseal key and values over stdin; `apply_secret`; curl `-K -` configs; helm values file; `GIT_CONFIG_*`).
@@ -86,7 +88,7 @@ Work moved to the Windows workstation:
 - **Final-review findings:** I1–I3 fixed. For I2+I3, sandboxes read tasks through the read-only `task-reader`, and NetworkPolicy keeps the write-capable `task-source` host-only.
 - **Acceptance on the new stand:** see "Verified acceptance flows".
 
-Last updated: 2026-11-23 (M12 hardening on feat/m12-hardening; live acceptance pending)
+Last updated: 2026-12-04 (role aliases `agent`/`reviewer`; full external models only)
 
 ## What this project is
 
