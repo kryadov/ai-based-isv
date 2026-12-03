@@ -12,7 +12,7 @@ import subprocess
 from dataclasses import dataclass
 from typing import Final
 
-# No host model server: the stand has no GPU, LiteLLM routes to an external API.
+# No model server among the prerequisites: LiteLLM routes to full external models.
 CHECKS: Final[tuple[str, ...]] = ("docker", "k3d", "helm", "kubectl", "uv", "gh", "psql")
 
 

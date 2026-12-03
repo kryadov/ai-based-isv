@@ -8,7 +8,6 @@ def test_profile_defaults() -> None:
     p = Profile()
     assert p.target == "laptop-k3d"
     assert p.tracker == "deploy-openproject"
-    assert p.llm == "host-ollama"
     assert p.demo is True
 
 
@@ -32,3 +31,16 @@ def test_yaml_is_human_readable(tmp_path: Path) -> None:
     text = path.read_text()
     assert "demo: false" in text
     assert yaml.safe_load(text)["tracker"] == "deploy-openproject"
+
+
+def test_profile_has_no_model_choice() -> None:
+    # Owner directive (2026-12-04): full external models only — nothing to choose.
+    assert "llm" not in Profile.model_fields
+
+
+def test_old_profile_with_a_model_choice_still_loads(tmp_path: Path) -> None:
+    path = tmp_path / "env.local.yaml"
+    path.write_text("target: laptop-k3d\nllm: external-api\ndemo: false\n")
+    loaded = load(path)
+    assert loaded.demo is False
+    assert "llm" not in loaded.model_dump()

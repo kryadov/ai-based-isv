@@ -40,7 +40,7 @@ Configuration is done via a project-level `opencode.jsonc` file in the workspace
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "litellm/qwen-coder",
+  "model": "litellm/agent",
   "permissions": [
     { "action": "*", "resource": "*", "effect": "allow" }
   ],
@@ -54,9 +54,9 @@ Configuration is done via a project-level `opencode.jsonc` file in the workspace
         "apiKey": "{env:LITELLM_API_KEY}"
       },
       "models": {
-        "qwen-coder": {
-          "name": "Qwen 2.5 Coder 7B",
-          "modelID": "qwen-coder"
+        "agent": {
+          "name": "Agent",
+          "modelID": "agent"
         }
       }
     }
@@ -118,7 +118,7 @@ Request:
 
 ```json
 {
-  "model": { "id": "qwen-coder", "providerID": "litellm" },
+  "model": { "id": "agent", "providerID": "litellm" },
   "location": { "directory": "/workspace" }
 }
 ```
@@ -130,7 +130,7 @@ Response:
   "data": {
     "id": "ses_e3f740986ffePoPeqwtbpQNdK6",
     "projectID": "bf309ff466f7bcd6b1ca4751d16d42627dbac2ee",
-    "model": { "id": "qwen-coder", "providerID": "litellm", "variant": "default" },
+    "model": { "id": "agent", "providerID": "litellm", "variant": "default" },
     "cost": 0,
     "tokens": { "input": 0, "output": 0, "reasoning": 0, "cache": { "read": 0, "write": 0 } },
     "time": { "created": 1794231733458, "updated": 1794231733458 },
@@ -178,7 +178,7 @@ Useful for polling when SSE is not available. Observed `outcome` values: `succee
   "data": {
     "id": "ses_e3f740986ffePoPeqwtbpQNdK6",
     "projectID": "bf309ff466f7bcd6b1ca4751d16d42627dbac2ee",
-    "model": { "id": "qwen-coder", "providerID": "litellm", "variant": "default" },
+    "model": { "id": "agent", "providerID": "litellm", "variant": "default" },
     "cost": 0,
     "tokens": { "input": 2, "output": 9, "reasoning": 0, "cache": { "read": 4990, "write": 0 } },
     "outcome": "succeeded",
@@ -197,7 +197,7 @@ Response when no files changed:
 { "data": [] }
 ```
 
-Real non-empty response, captured after the agent edited `README.md` (model `qwen3`, git installed in the container, session `ses_e3f60b0fbffeXdFKwtcX6Fzw2T`):
+Real non-empty response, captured after the agent edited `README.md` (model `agent`, git installed in the container, session `ses_e3f60b0fbffeXdFKwtcX6Fzw2T`):
 
 ```json
 {
@@ -232,7 +232,7 @@ data: {"id":"evt_1c08a6332001r0H50XGVkluTxB","type":"server.connected","data":{}
 
 : heartbeat
 
-data: {"id":"evt_1c08a675b001H400ZvuLseJ0YQ","created":1794231658331,"type":"session.created","location":{"directory":"/workspace"},"data":{"sessionID":"ses_e3f7598b3ffeCeYPkpusBgFfci","slug":"silent-panda","version":"2.2.0","projectID":"bf309ff466f7bcd6b1ca4751d16d42627dbac2ee","location":{"directory":"/workspace"},"subpath":"","model":{"id":"qwen-coder","providerID":"litellm"}},"durable":{"aggregateID":"ses_e3f7598b3ffeCeYPkpusBgFfci","seq":0,"version":1}}
+data: {"id":"evt_1c08a675b001H400ZvuLseJ0YQ","created":1794231658331,"type":"session.created","location":{"directory":"/workspace"},"data":{"sessionID":"ses_e3f7598b3ffeCeYPkpusBgFfci","slug":"silent-panda","version":"2.2.0","projectID":"bf309ff466f7bcd6b1ca4751d16d42627dbac2ee","location":{"directory":"/workspace"},"subpath":"","model":{"id":"agent","providerID":"litellm"}},"durable":{"aggregateID":"ses_e3f7598b3ffeCeYPkpusBgFfci","seq":0,"version":1}}
 
 ```
 
@@ -301,7 +301,7 @@ Captured with an invalid model alias (`does-not-exist`, session `ses_e3f5aea76ff
 
 **Tool success event**
 
-Observed when the model actually invoked a tool (model `qwen3`):
+Observed when the model actually invoked a tool (model `agent`):
 
 ```json
 {
@@ -337,9 +337,9 @@ Do not transcribe any single example literally. Recommended client approach:
   - Session `ses_e3f7f8866ffebqJzXkDQbOOlcz`: created → updated delta ≈ 20.4 s.
 - **Warm / cached prompt**: ~0.5–1.5 s.
   - Subsequent "Reply with exactly: ..." prompts returned in < 1.5 s with high `cache.read` token counts.
-- **Tool-use turn (qwen3)**: ~40–290 s on the local 7B model.
+- **Tool-use turn**: ~40–290 s on the model used in the spike.
 
-Use generous timeouts (≥ 120 s, ideally 600 s) when driving the slow local model.
+Use generous timeouts (≥ 120 s, ideally 600 s) when driving a slow model.
 
 ## Gotchas / lessons
 
@@ -353,4 +353,4 @@ Use generous timeouts (≥ 120 s, ideally 600 s) when driving the slow local mod
 8. **SSE event format**: only `data:` lines, no `event:` field. The type is in the JSON payload.
 9. **Git is required for non-empty diffs**: the official `2.2.0` image does not contain `git`; without it, `GET /session/{id}/diff` always returns `{"data":[]}` even when the agent edits files. Install git in the image (or mount a git binary) before relying on the diff endpoint.
 10. **Failure terminal event**: `session.execution.failed` carries `data.error.type` and `data.error.message`; the status endpoint shows `"outcome": "failed"`.
-11. **Model tool reliability**: `qwen2.5-coder:7b` sometimes emits raw tool-call JSON as assistant text instead of executing the tool; `qwen3` invoked tools reliably in this spike.
+11. **Model tool reliability**: the first model tried sometimes emitted raw tool-call JSON as assistant text instead of executing the tool; the second invoked tools reliably in this spike.

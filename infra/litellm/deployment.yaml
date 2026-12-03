@@ -1,13 +1,14 @@
 # LiteLLM gateway — single entry point for agent model access (spec §7.8).
-# Models: external APIs only — the stand has no GPU, so no local inference.
+# Full external models only (owner directive, 2026-12-04): no light/cheap tier,
+# nothing self-hosted.
 # Primary: z.ai GLM Coding Plan (owner's subscription, OpenAI-compatible
 # coding endpoint). OpenRouter (metered) is used ONLY after z.ai reports its
 # plan limit (HTTP 429) — other z.ai errors are retried on z.ai and surface
 # to the caller; see zai_limit_gate.py.
-# The alias names are historical and kept stable: the acceptance flows
-# (`litellm/qwen3`) and the llm MCP server address them.
-#   qwen3      — the executor/agent model: must emit real OpenAI tool_calls.
-#   qwen-coder — light model (gateway pings, short completions).
+# Aliases name a ROLE, never a model, so swapping a model is one line here:
+#   agent    — executor harness, planner, judge, memory-extractor, llm MCP:
+#              must emit real OpenAI tool_calls.
+#   reviewer — the bot reviewer (cross-family fallback on the limit).
 # Keys never live in git: .env → OpenBao `secret/litellm/{zai,openrouter}` →
 # Secret `litellm-provider` (synced by section_litellm) → pod env.
 apiVersion: v1
@@ -18,32 +19,18 @@ metadata:
 data:
   config.yaml: |
     model_list:
-      - model_name: qwen3
+      - model_name: agent
         litellm_params:
           model: openai/glm-5.3
           api_base: https://api.z.ai/api/coding/paas/v4
           api_key: os.environ/ZAI_API_KEY
-      - model_name: qwen-coder
-        litellm_params:
-          model: openai/glm-5.3-flash
-          api_base: https://api.z.ai/api/coding/paas/v4
-          api_key: os.environ/ZAI_API_KEY
-          # Light alias answers directly: with thinking on, short completions
-          # (max_tokens=16 gateway checks) are spent on reasoning and come back empty.
-          extra_body:
-            thinking:
-              type: disabled
-      - model_name: qwen3-openrouter
+      - model_name: agent-openrouter
         litellm_params:
           model: openrouter/z-ai/glm-5.3
           api_key: os.environ/OPENROUTER_API_KEY
-      - model_name: qwen-coder-openrouter
-        litellm_params:
-          model: openrouter/deepseek/deepseek-v4.1-flash
-          api_key: os.environ/OPENROUTER_API_KEY
       # Bot reviewer (M5): z.ai first like everything else (owner directive:
       # OpenRouter only on the plan limit). The limit-time fallback is a
-      # different family (kimi) — cross-family review, research 2026-11-14.
+      # different family (kimi) — cross-family review.
       - model_name: reviewer
         litellm_params:
           model: openai/glm-5.3
@@ -59,8 +46,7 @@ data:
     # for cooldown_time and the fallbacks below carry the traffic.
     router_settings:
       fallbacks:
-        - qwen3: ["qwen3-openrouter"]
-        - qwen-coder: ["qwen-coder-openrouter"]
+        - agent: ["agent-openrouter"]
         - reviewer: ["reviewer-fallback"]
       retry_policy:
         RateLimitErrorRetries: 0        # an exhausted plan: no point retrying

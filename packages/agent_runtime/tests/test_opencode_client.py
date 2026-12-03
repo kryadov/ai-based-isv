@@ -23,7 +23,7 @@ def _handler(request: httpx.Request) -> httpx.Response:
                 "data": {
                     "id": "ses_test",
                     "projectID": "proj_test",
-                    "model": {"id": "qwen-coder", "providerID": "litellm"},
+                    "model": {"id": "agent", "providerID": "litellm"},
                     "location": {"directory": "/workspace"},
                 }
             },

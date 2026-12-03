@@ -58,7 +58,7 @@ def _handler(
                     "data": {
                         "id": "ses_test",
                         "projectID": "proj_test",
-                        "model": {"id": "qwen-coder", "providerID": "litellm"},
+                        "model": {"id": "agent", "providerID": "litellm"},
                         "location": {"directory": "/workspace"},
                     }
                 },
@@ -168,7 +168,7 @@ async def test_start_returns_session_and_streams_events(tmp_path: Path) -> None:
     executor = OpencodeExecutor(
         base_url="http://localhost:8080",
         workspace=tmp_path,
-        model="qwen-coder",
+        model="agent",
         llm_endpoint="http://litellm.swarm-lab.svc:30084/v1",
         transport=transport,
     )
@@ -244,7 +244,7 @@ async def test_diff_and_result_after_done(tmp_path: Path) -> None:
     executor = OpencodeExecutor(
         base_url="http://localhost:8080",
         workspace=tmp_path,
-        model="qwen-coder",
+        model="agent",
         llm_endpoint="http://litellm.swarm-lab.svc:30084/v1",
         transport=transport,
     )
@@ -277,7 +277,7 @@ async def test_stream_cut_is_not_done(tmp_path: Path) -> None:
     executor = OpencodeExecutor(
         base_url="http://localhost:8080",
         workspace=tmp_path,
-        model="qwen-coder",
+        model="agent",
         llm_endpoint="http://litellm.swarm-lab.svc:30084/v1",
         transport=transport,
     )
@@ -335,7 +335,7 @@ async def test_stop_stops(tmp_path: Path) -> None:
     executor = OpencodeExecutor(
         base_url="http://localhost:8080",
         workspace=tmp_path,
-        model="qwen-coder",
+        model="agent",
         llm_endpoint="http://litellm.swarm-lab.svc:30084/v1",
         transport=httpx.MockTransport(handler),
     )
@@ -424,7 +424,7 @@ async def test_executor_sends_scraped_password_as_basic_auth(tmp_path: Path) -> 
     executor = OpencodeExecutor(
         base_url=None,
         workspace=tmp_path,
-        model="qwen-coder",
+        model="agent",
         llm_endpoint="http://litellm.swarm-lab.svc:30084/v1",
         transport=httpx.MockTransport(handler),
         docker_runner=docker_runner,
@@ -455,7 +455,7 @@ async def test_done_path_releases_resources(tmp_path: Path) -> None:
     executor = SpyExecutor(
         base_url="http://localhost:8080",
         workspace=tmp_path,
-        model="qwen-coder",
+        model="agent",
         llm_endpoint="http://litellm.swarm-lab.svc:30084/v1",
         transport=transport,
     )
@@ -490,7 +490,7 @@ async def test_start_failure_after_container_start_stops_container(tmp_path: Pat
     executor = OpencodeExecutor(
         base_url=None,
         workspace=tmp_path,
-        model="qwen-coder",
+        model="agent",
         llm_endpoint="http://litellm.swarm-lab.svc:30084/v1",
         transport=httpx.MockTransport(handler),
         docker_runner=docker_runner,
@@ -519,7 +519,7 @@ async def test_unparseable_diff_after_done_becomes_failed(tmp_path: Path) -> Non
     executor = OpencodeExecutor(
         base_url="http://localhost:8080",
         workspace=tmp_path,
-        model="qwen-coder",
+        model="agent",
         llm_endpoint="http://litellm.swarm-lab.svc:30084/v1",
         transport=transport,
     )
@@ -549,7 +549,7 @@ async def test_evidence_root_separates_artifacts_from_workspace(tmp_path: Path) 
         base_url="http://localhost:8080",
         workspace=workspace,
         evidence_root=evidence_root,
-        model="qwen-coder",
+        model="agent",
         llm_endpoint="http://litellm.swarm-lab.svc:30084/v1",
         transport=transport,
     )
@@ -570,8 +570,8 @@ async def test_evidence_root_separates_artifacts_from_workspace(tmp_path: Path) 
 def test_opencode_config_text_renders_provider_and_permissions() -> None:
     from agent_runtime.opencode_executor import opencode_config_text
 
-    text = opencode_config_text(model="litellm/qwen3", llm_endpoint="http://litellm.internal:4000")
-    assert '"model": "litellm/qwen3"' in text
+    text = opencode_config_text(model="litellm/agent", llm_endpoint="http://litellm.internal:4000")
+    assert '"model": "litellm/agent"' in text
     assert '"baseURL": "http://litellm.internal:4000"' in text
     assert '"apiKey": "{env:LITELLM_API_KEY}"' in text
     assert '"effect": "allow"' in text
@@ -584,7 +584,7 @@ def test_opencode_config_text_registers_remote_mcp_servers() -> None:
     from agent_runtime.opencode_executor import opencode_config_text
 
     text = opencode_config_text(
-        model="litellm/qwen3",
+        model="litellm/agent",
         llm_endpoint="http://litellm.internal:4000",
         mcp_servers={"tracker": "http://task-source.agents.svc:8000/mcp"},
     )
@@ -612,7 +612,7 @@ async def test_start_records_harness_mcp_status_in_the_session_log(tmp_path: Pat
         base_url="http://127.0.0.1:30100",
         workspace=tmp_path,
         evidence_root=tmp_path,
-        model="litellm/qwen3",
+        model="litellm/agent",
         llm_endpoint="http://l:4000/v1",
         transport=httpx.MockTransport(handler),
     )
@@ -653,7 +653,7 @@ async def test_mcp_status_waits_out_pending_servers(
         base_url="http://127.0.0.1:30100",
         workspace=tmp_path,
         evidence_root=tmp_path,
-        model="litellm/qwen3",
+        model="litellm/agent",
         llm_endpoint="http://l:4000/v1",
         transport=httpx.MockTransport(handler),
     )
@@ -677,7 +677,7 @@ async def test_start_tolerates_a_harness_without_mcp_endpoint(tmp_path: Path) ->
         base_url="http://127.0.0.1:30100",
         workspace=tmp_path,
         evidence_root=tmp_path,
-        model="litellm/qwen3",
+        model="litellm/agent",
         llm_endpoint="http://l:4000/v1",
         transport=httpx.MockTransport(_handler(events=[terminal], diff_items=[])),
     )
@@ -695,7 +695,7 @@ def test_opencode_config_text_omits_mcp_when_none_or_empty() -> None:
     empty: dict[str, str] = {}
     for servers in (None, empty):
         text = opencode_config_text(
-            model="litellm/qwen3", llm_endpoint="http://l:4000", mcp_servers=servers
+            model="litellm/agent", llm_endpoint="http://l:4000", mcp_servers=servers
         )
         assert "mcp" not in json.loads(text)
 
@@ -722,7 +722,7 @@ async def test_attached_mode_sends_basic_auth(tmp_path: Path) -> None:
     executor = OpencodeExecutor(
         base_url="http://127.0.0.1:30100",
         workspace=tmp_path,
-        model="qwen-coder",
+        model="agent",
         llm_endpoint="http://litellm.swarm-lab.svc:30084/v1",
         transport=httpx.MockTransport(handler),
         auth=("opencode", "pod-pass"),

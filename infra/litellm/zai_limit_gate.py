@@ -25,7 +25,7 @@ except ImportError:  # unit tests: no litellm installed
     CustomLogger = object  # type: ignore[assignment,misc]
 
 # Aliases whose primary deployment is z.ai (deployment.yaml model_list).
-ZAI_FIRST_ALIASES = frozenset({"qwen3", "qwen-coder", "reviewer"})
+ZAI_FIRST_ALIASES = frozenset({"agent", "reviewer"})
 ZAI_HOST = "api.z.ai"
 COOLDOWN_S = 300.0
 

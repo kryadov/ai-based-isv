@@ -2,7 +2,7 @@
 
 Date: 2026-11-12 (plan Task 1, throwaway code; only this note is committed).
 Stand: Windows/WSL2 k3d `swarm-lab`, opencode `ghcr.io/anomalyco/opencode:2.2.0`,
-model `litellm/qwen3` (Ollama, 16k context), fastmcp **4.1.8** (the plan assumed 2.x).
+model `litellm/agent` (16k context), fastmcp **4.1.8** (the plan assumed 2.x).
 
 ## (a) FastMCP streamable HTTP — wire shape
 
@@ -61,15 +61,15 @@ already allowed namespace-wide.
 - **Images:** `pip install` at pod boot cannot work in `agents` (default-deny
   egress). Build a small image on the host and `k3d image import` it (same
   pattern as the derived opencode image); `imagePullPolicy: Never`.
-- **Local model does not invoke MCP tools.** The tool schema reaches the model
-  (its reasoning quotes our tool description), but qwen3 ends the step without a
+- **The spike's model does not invoke MCP tools.** The tool schema reaches the model
+  (its reasoning quotes our tool description), but the model ends the step without a
   tool call — 3 runs, with/without thinking, server names `echo` and `spike`.
   Built-in opencode tools are called normally (m4a). Direct LiteLLM probe: a tool
   named `echo` → `tool_calls` emitted; the same tool named `echo_echo` → empty
   `stop`. Prefixed tool names (opencode exposes MCP tools as `<server>_<tool>`)
-  appear to break qwen3/Ollama tool calling. Consequence for M4c: the acceptance
+  appear to break that model's tool calling. Consequence for M4c: the acceptance
   proves harness registration via `/api/mcp` = `connected` (Review Focus #3, the
   "config validated" branch), not a model-driven tool call; re-check with a
   cloud model when API keys arrive.
 - Latency: in-memory and HTTP tool calls are millisecond-scale; the LLM step
-  dominates (~1–2 min per qwen3 step on the RTX 4070 + CPU split).
+  dominates (~1–2 min per model step).

@@ -26,7 +26,7 @@ The orchestrator throttles new work when merges pile up (**backpressure**). The 
 - **Workspaces:** the worker workspace is per run (`workspace/run-N`). Parallel workers need separate workspace roots.
 - **Merge order:** PRs merge independently. Parallel vertices must not touch the same files, otherwise a later PR conflicts.
 - **Safety:** the planner is an LLM. It never emits shell commands (the `done_when` command is platform-supplied) and never widens paths beyond the task's allowed area.
-- **LLM:** z.ai first; the planner uses the agent model `qwen3`.
+- **LLM:** z.ai first; the planner uses the `agent` alias.
 
 ## Approaches
 

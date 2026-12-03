@@ -44,7 +44,7 @@ def _manifest(ts_end: datetime | None = _TS_END) -> dict[str, object]:
     return build_manifest(
         request=_request(),
         image="ghcr.io/anomalyco/opencode:1.14.0",
-        model="qwen3",
+        model="agent",
         llm_endpoint="http://litellm.swarm-lab.svc:30084/v1",
         ts_start=_TS_START,
         ts_end=ts_end,
@@ -64,7 +64,7 @@ def test_manifest_has_required_keys() -> None:
     assert manifest["name"] == "add-reverse-words"
     # runtime pinning — what exactly was executed
     assert manifest["image"] == "ghcr.io/anomalyco/opencode:1.14.0"
-    assert manifest["model"] == "qwen3"
+    assert manifest["model"] == "agent"
     assert manifest["llm_endpoint"] == "http://litellm.swarm-lab.svc:30084/v1"
     assert manifest["diff_stat"] == "2 files changed, 10 insertions(+), 1 deletion(-)"
     assert manifest["tokens_used"] == 1234
@@ -97,7 +97,7 @@ def test_running_manifest_finalized_in_place(tmp_path: Path) -> None:
     started = build_manifest(
         request=_request(),
         image="ghcr.io/anomalyco/opencode:1.14.0",
-        model="qwen3",
+        model="agent",
         llm_endpoint="http://litellm.swarm-lab.svc:30084/v1",
         ts_start=_TS_START,
         ts_end=None,

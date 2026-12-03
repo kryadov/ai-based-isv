@@ -30,7 +30,7 @@ async def test_complete_posts_chat_completion_with_bearer_key() -> None:
 
     http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
     app = create_llm_server(
-        base_url="http://litellm.test:4000/v1", api_key=KEY, default_model="qwen3", http=http
+        base_url="http://litellm.test:4000/v1", api_key=KEY, default_model="agent", http=http
     )
     async with Client(app) as client:
         result = await client.call_tool("complete", {"prompt": "ping", "max_tokens": 16})
@@ -40,7 +40,7 @@ async def test_complete_posts_chat_completion_with_bearer_key() -> None:
     assert str(req.url) == "http://litellm.test:4000/v1/chat/completions"
     assert req.headers["Authorization"] == f"Bearer {KEY}"
     body = json.loads(req.content)
-    assert body["model"] == "qwen3"
+    assert body["model"] == "agent"
     assert body["max_tokens"] == 16
     assert body["messages"] == [{"role": "user", "content": "ping"}]
 
@@ -55,9 +55,9 @@ async def test_base_url_without_v1_is_normalised_and_model_override_wins() -> No
     http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
     app = create_llm_server(base_url="http://litellm.test:4000", api_key=KEY, http=http)
     async with Client(app) as client:
-        await client.call_tool("complete", {"prompt": "p", "model": "qwen-coder"})
+        await client.call_tool("complete", {"prompt": "p", "model": "reviewer"})
     assert str(seen[0].url) == "http://litellm.test:4000/v1/chat/completions"
-    assert json.loads(seen[0].content)["model"] == "qwen-coder"
+    assert json.loads(seen[0].content)["model"] == "reviewer"
 
 
 async def test_upstream_error_is_tool_error_with_key_redacted(

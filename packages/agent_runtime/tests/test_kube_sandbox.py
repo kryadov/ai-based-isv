@@ -69,7 +69,7 @@ def _sandbox_args() -> dict[str, Any]:
         "vertex_id": 29,
         "litellm_base_url": "http://litellm.platform.svc.cluster.local:4000",
         "litellm_api_key": "sk-master-KEY-SECRET",
-        "model": "litellm/qwen3",
+        "model": "litellm/agent",
     }
 
 
@@ -117,7 +117,7 @@ def test_pod_manifest_shape() -> None:
         run_id=30,
         vertex_id=29,
         secret_name="agent-30-29",
-        config_jsonc='{"model": "litellm/qwen3"}\n',
+        config_jsonc='{"model": "litellm/agent"}\n',
     )
     assert pod["metadata"]["name"] == "agent-30-29"
     assert pod["metadata"]["labels"]["agent-runtime.io/run-id"] == "30"
@@ -155,11 +155,11 @@ def test_secret_and_service_manifests() -> None:
         vertex_id=29,
         gitea_token="gitea-admin-TOKEN-SECRET",
         litellm_api_key="sk-master-KEY-SECRET",
-        config_jsonc='{"model": "litellm/qwen3"}\n',
+        config_jsonc='{"model": "litellm/agent"}\n',
     )
     assert secret["stringData"]["gitea-token"] == "gitea-admin-TOKEN-SECRET"
     assert secret["stringData"]["litellm-api-key"] == "sk-master-KEY-SECRET"
-    assert '"model": "litellm/qwen3"' in secret["stringData"]["opencode.jsonc"]
+    assert '"model": "litellm/agent"' in secret["stringData"]["opencode.jsonc"]
     svc = service_manifest(name="agent-30-29", run_id=30, vertex_id=29, node_port=30102)
     assert svc["spec"]["type"] == "NodePort"
     assert svc["spec"]["ports"][0]["nodePort"] == 30102
@@ -459,7 +459,7 @@ def test_factory_builds_executor_with_handle_values(
         gitea_token="gitea-admin-TOKEN-SECRET",
         litellm_api_key="sk-master-KEY-SECRET",
         litellm_base_url="http://litellm.platform.svc.cluster.local:4000",
-        model="litellm/qwen3",
+        model="litellm/agent",
         evidence_root=tmp_path,
         kube_runner=kube,
         transport=httpx.MockTransport(_opencode_mock),
@@ -468,7 +468,7 @@ def test_factory_builds_executor_with_handle_values(
     assert created["base_url"] == "http://127.0.0.1:30100"
     assert created["auth"] == ("opencode", "pod-secret-token")
     assert created["evidence_root"] == tmp_path
-    assert created["model"] == "litellm/qwen3"
+    assert created["model"] == "litellm/agent"
     assert isinstance(session, ks.SandboxSession)
 
 
@@ -488,7 +488,7 @@ def test_sandbox_session_stop_tears_down_sandbox() -> None:
         gitea_token="t",
         litellm_api_key="k",
         litellm_base_url="http://litellm.platform.svc.cluster.local:4000",
-        model="litellm/qwen3",
+        model="litellm/agent",
         evidence_root=Path("/tmp/ev"),
         kube_runner=kube,
         transport=httpx.MockTransport(_opencode_mock),
@@ -516,7 +516,7 @@ def test_factory_start_sandbox_failure_propagates() -> None:
         gitea_token="t",
         litellm_api_key="k",
         litellm_base_url="http://litellm.platform.svc.cluster.local:4000",
-        model="litellm/qwen3",
+        model="litellm/agent",
         evidence_root=Path("/tmp/ev"),
         kube_runner=kube,
         transport=httpx.MockTransport(_opencode_mock),
@@ -667,7 +667,7 @@ def test_sandbox_session_stop_tears_down_even_if_inner_stop_raises() -> None:
         gitea_token="t",
         litellm_api_key="k",
         litellm_base_url="http://litellm.platform.svc.cluster.local:4000",
-        model="litellm/qwen3",
+        model="litellm/agent",
         evidence_root=Path("/tmp/ev"),
         kube_runner=kube,
         transport=httpx.MockTransport(_opencode_mock),

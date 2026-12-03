@@ -110,7 +110,6 @@ def init(
         "deploy-openproject", help="tracker: deploy-openproject | connect-existing"
     ),
     tracker_url: str = typer.Option("", help="URL of the existing tracker (connect-existing)"),
-    llm: str = typer.Option("host-ollama", help="models: host-ollama | external-api"),
     demo: bool = typer.Option(True, help="seed the isv-product demo repo"),
     force: bool = typer.Option(False, help="overwrite an existing profile"),
 ) -> None:
@@ -125,7 +124,6 @@ def init(
         target=target,
         tracker=tracker,
         tracker_existing_url=tracker_url,
-        llm=llm,
         demo=demo,
     )
     save(profile, PROFILE_PATH)

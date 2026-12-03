@@ -32,15 +32,14 @@ API_URL="http://127.0.0.1:$API_PORT"
 WORKER_AGENT=swarm
 WORKSPACE_DIR="$PWD/.agent-runtime-workspace"
 POLL_TIMEOUT_SECONDS=7200   # 2 h: the human HITL decision is inside this window
-SESSION_TIMEOUT_SECONDS=600 # per attempt: a looping local model fails the attempt, not the flow
+SESSION_TIMEOUT_SECONDS=600 # per attempt: a looping session fails the attempt, not the flow
 POLL_INTERVAL_SECONDS=10
 
-# The lab gateway (LiteLLM) routes its aliases to an external API (OpenRouter;
-# infra/litellm/deployment.yaml). The harness needs a model that emits real
+# The lab gateway (LiteLLM) routes the role alias `agent` to a full external model
+# (infra/litellm/deployment.yaml). The harness needs a model that emits real
 # OpenAI tool_calls (spike lesson 11: a model that answers with tool-call JSON as
-# text leaves the session diff empty); alias `qwen3` is the tool-calling agent
-# model this flow drives.
-MODEL="litellm/qwen3"
+# text leaves the session diff empty).
+MODEL="litellm/agent"
 MODEL_ALIAS="${MODEL#litellm/}"
 
 PINNED_IMAGE=""
@@ -201,8 +200,8 @@ message = json.load(open(sys.argv[1]))["choices"][0]["message"]
 assert (message.get("content") or message.get("reasoning_content") or "").strip(), message
 print("preflight: gateway completion ok")
 PY
-# The harness can only drive a model that emits real OpenAI tool_calls: qwen2.5-coder:7b
-# answers with the raw tool-call JSON as assistant text, so the sandbox never touches a
+# The harness can only drive a model that emits real OpenAI tool_calls: a model that
+# answers with the raw tool-call JSON as assistant text never touches a
 # file and the session diff comes back empty (spike lesson 11). Assert the property here
 # rather than discovering it after the 20-minute vertex budget.
 curl -sf -m 300 -X POST "$LITELLM/v1/chat/completions" \

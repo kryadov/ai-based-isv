@@ -68,7 +68,7 @@ On vertex close the worker posts the episodes below. All posts are fail-open: a 
 - **`deploy`:** the verdict summary (status, image, revision), on a successful deploy. This is the spec's "success marker into memory".
 - **`postmortem`:** on a rollback, the body is the postmortem draft.
 - **`failure`:** on a terminal fail or exhausted attempts, with the reason codes. Transient requeues are skipped.
-- **`lesson`:** produced by the **memory-extractor** on success. It is a light-model LiteLLM call (`qwen-coder`) given the task, the changed files and the review summary, and returns JSON `{"lessons": [{"title", "body"}]}` with at most 2 lessons. Invalid JSON yields no lessons.
+- **`lesson`:** produced by the **memory-extractor** on success. It is a LiteLLM call (alias `agent`) given the task, the changed files and the review summary, and returns JSON `{"lessons": [{"title", "body"}]}` with at most 2 lessons. Invalid JSON yields no lessons.
 
   Ruling: the extractor reads the vertex result plus the review summary, not the raw session log, to keep tokens small.
 

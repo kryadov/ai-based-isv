@@ -10,6 +10,11 @@ OPENCODE_IMAGE: str = "ghcr.io/anomalyco/opencode:2.2.0"
 OPENCODE_PORT: int = 4096
 
 
+#: The LiteLLM role alias every agent role uses (owner directive 2026-12-04:
+#: full external models only; the model behind it lives in infra/litellm).
+AGENT_ALIAS = "agent"
+
+
 class WorkerSettings(BaseSettings):
     """Run-scoped worker configuration, loaded from ``AGENT_RUNTIME_*`` env vars."""
 
@@ -71,7 +76,7 @@ class WorkerSettings(BaseSettings):
     deploy_timeout_s: float = 900.0
     # --- project memory (M7): slice into the prompt, episodes on close ---
     memory_enabled: bool = True
-    extractor_model: str = "qwen-coder"  # light LiteLLM alias (memory-extractor)
+    extractor_model: str = AGENT_ALIAS  # memory-extractor
     # --- swarm (M8): no new claims while this many merges wait for HITL (0 = off) ---
     max_pending_merges: int = 3
 

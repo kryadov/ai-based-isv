@@ -43,12 +43,11 @@ WORKSPACE_DIR="$PWD/.agent-runtime-workspace"
 POLL_TIMEOUT_SECONDS=1200   # 20 min: the local 7B model needs minutes per turn
 POLL_INTERVAL_SECONDS=10
 
-# The lab gateway (LiteLLM) routes its aliases to an external API (OpenRouter;
-# infra/litellm/deployment.yaml). The harness needs a model that emits real
+# The lab gateway (LiteLLM) routes the role alias `agent` to a full external model
+# (infra/litellm/deployment.yaml). The harness needs a model that emits real
 # OpenAI tool_calls (spike lesson 11: a model that answers with tool-call JSON as
-# text leaves the session diff empty); alias `qwen3` is the tool-calling agent
-# model this flow drives.
-MODEL="litellm/qwen3"
+# text leaves the session diff empty).
+MODEL="litellm/agent"
 MODEL_ALIAS="${MODEL#litellm/}"
 
 PINNED_IMAGE=""
@@ -158,8 +157,8 @@ message = json.load(open(sys.argv[1]))["choices"][0]["message"]
 assert (message.get("content") or message.get("reasoning_content") or "").strip(), message
 print("preflight: gateway completion ok")
 PY
-# The harness can only drive a model that emits real OpenAI tool_calls: qwen2.5-coder:7b
-# answers with the raw tool-call JSON as assistant text, so the sandbox never touches a
+# The harness can only drive a model that emits real OpenAI tool_calls: a model that
+# answers with the raw tool-call JSON as assistant text never touches a
 # file and the session diff comes back empty (spike lesson 11). Assert the property here
 # rather than discovering it after the 20-minute vertex budget.
 curl -sf -m 300 -X POST "$LITELLM/v1/chat/completions" \
@@ -306,7 +305,7 @@ RUN_ID="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["run_id"])' <<
 
 # The vertex prompt is assembled by the worker from the result-independent vertex
 # fields, so the task text travels in `name` (agent_api has no other free field, and
-# the column is capped at 120 characters). The wording decides whether the local model
+# the column is capped at 120 characters). The wording decides whether the model
 # does the work at all: "reverse_words" alone is read as *character* reversal, and a
 # passive phrasing is read as "the file already exists". "add simple tests" matters
 # too — left to itself the model keeps inventing whitespace edge cases whose

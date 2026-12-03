@@ -3,7 +3,9 @@
 > Read this file FIRST. Then `ARCH.md` (how it works, diagrams), `AGENTS.md` (rules), `TODO.md` (backlog).
 > This file is updated at the end of EVERY increment. If your findings contradict it — verify, then update it.
 
-**Current (2026-12-04): M12 "hardening" is CLOSED — release v1.2.0.** Design `docs/superpowers/specs/2026-11-23-m12-hardening-design.md`, plan `docs/superpowers/plans/2026-11-23-m12-hardening.md`. What changed:
+**Current (2026-12-04): full external models only — LiteLLM role aliases `agent` and `reviewer`.** Owner directive: no cheap model tier, nothing self-hosted, aliases name roles. `agent` (executor harness `litellm/agent`, planner, judge, memory-extractor, llm MCP default) and `reviewer` both route to z.ai `glm-5.3`; OpenRouter fallbacks (still only after a z.ai 429) are `z-ai/glm-5.3` and `kimi-k3.1-pro`. The old model-named aliases are gone (LiteLLM answers 400). The questionnaire has no model choice. ADR 0002 amended; a repo-wide guard test (`apps/bootstrap/tests/test_no_light_models.py`) rejects the old names and wording. Obsolete documents about the earlier model setup were deleted. Design `docs/superpowers/specs/2026-12-04-model-aliases-design.md`, plan `docs/superpowers/plans/2026-12-04-model-aliases.md`. Next: TODO "M12 follow-ups" (first: gates escalate CI failures the agent cannot fix).
+
+**Earlier (2026-12-04): M12 "hardening" is CLOSED — release v1.2.0.** Design `docs/superpowers/specs/2026-11-23-m12-hardening-design.md`, plan `docs/superpowers/plans/2026-11-23-m12-hardening.md`. What changed:
 - **LAN exposure (owner decision: both).** `infra/rancher/restrict-firewall.ps1` narrows Rancher Desktop's host-switch allow rules to loopback; `platform.sh status` prints `lan: …` (`-Check`, no admin). **The owner still has to run it once from an elevated PowerShell** — until then status says `EXPOSED`. The task-source MCP (:30085) requires a bearer token (`MCP_AUTH_TOKEN`, OpenBao `secret/mcp/task-source`); verified live: 401 without, 200 with.
 - **Per-identity service tokens.** `secret/platform/api` fields `daemon`, `worker`, `poller`, `token` (= operator); the cluster Secret holds sha256 hashes only (`AGENT_API_SERVICE_TOKENS`); only the operator decides HITL over the API (worker → 403, verified live); audit rows carry `identity`; `bootstrap.sh platform-token rotate [id|all]`.
 - **Secrets never on argv** anywhere in `bootstrap.sh` (OpenBao root token, unseal key and values over stdin; `apply_secret`; curl `-K -` configs; helm values file; `GIT_CONFIG_*`).
@@ -66,7 +68,7 @@ Runs 31 and 32 (`isv-product#12`, `#13`) were casualties of findings 3–6: clos
 **Earlier (2026-11-16): M8 closed — swarm mode; release v0.9.0.** A task now becomes a planned vertex graph executed by parallel agents: `swarm plan` (coordinator LLM; the platform validates the graph — acyclic, paths inside the allowed area, no shared files between concurrent vertices, platform-supplied done_when, single-vertex fallback), `swarm run --workers N` (separate lease identities and workspaces on the existing lease queue), handoffs from upstream vertices into dependent prompts, merge backpressure (no new claims while >= 3 merges wait for HITL), `swarm judge` (all done + merged main passes → run done + decision episode), control-plane `/metrics`. Acceptance `infra/tests/m8_flow.sh` PASS live: issue `isv-product#6` → 4 vertices (3 parallel + docs depending on them) → 3 workers (all three independent vertices overlapped) → every vertex merged through the corridor → handoff in the docs vertex prompt → judge done in 469 s.
 - Design `docs/superpowers/specs/2026-11-16-m8-swarm-design.md`, plan `docs/superpowers/plans/2026-11-16-m8-swarm.md`. Found while wiring: the claim response never carried `deps` (fixed). Deferred: TODO "M8 follow-ups".
 
-**Earlier (2026-11-16): M7 closed — project memory; release v0.8.0.** Experience now feeds the next task: vertex outcomes are written to project episodic memory (control-plane table `memory_episodes`, API `/memory/*`): deploy success markers, rollback postmortems, terminal failures, and up to two lessons from the light-model memory-extractor; at vertex start the worker puts the most relevant episodes (path overlap + task words) into the agent prompt and logs their ids (`memory_slice`). Org memory: Gitea `swarm-lab/org-memory` (`lessons/`, reuse catalog v1, docs check profile); `org-bootstrap memory promote --episode N` opens a human-reviewed PR. Acceptance `infra/tests/m7_flow.sh` PASS live: fault canary rolled back → postmortem episode #1 → the next agent task on `isv-product` (PR #5) received [1] in its prompt → promotion PR org-memory#1; the extractor added 2 lessons.
+**Earlier (2026-11-16): M7 closed — project memory; release v0.8.0.** Experience now feeds the next task: vertex outcomes are written to project episodic memory (control-plane table `memory_episodes`, API `/memory/*`): deploy success markers, rollback postmortems, terminal failures, and up to two lessons from the memory-extractor; at vertex start the worker puts the most relevant episodes (path overlap + task words) into the agent prompt and logs their ids (`memory_slice`). Org memory: Gitea `swarm-lab/org-memory` (`lessons/`, reuse catalog v1, docs check profile); `org-bootstrap memory promote --episode N` opens a human-reviewed PR. Acceptance `infra/tests/m7_flow.sh` PASS live: fault canary rolled back → postmortem episode #1 → the next agent task on `isv-product` (PR #5) received [1] in its prompt → promotion PR org-memory#1; the extractor added 2 lessons.
 - Design `docs/superpowers/specs/2026-11-16-m7-memory-design.md`, plan `docs/superpowers/plans/2026-11-16-m7-memory.md`. Deferred (TODO "M7 follow-ups"): embeddings, code indexing, spec self-evals, auto-promotion, a `memory` MCP server.
 
 **Earlier (2026-11-16): M6 closed — canary rollout with metric analysis; release v0.7.0.** A merged change to the demo service now reaches prod as an Argo Rollouts canary (20→50→100 %) and is judged by Prometheus: canary vs stable (the canary must carry traffic; 5xx ≤ max(2×stable, 5 %), p95 ≤ max(1.5×stable, 300 ms)) plus a post-rollout window against the pre-rollout baseline; a failed analysis aborts, prod returns to stable and a `postmortem.md` draft lands in the evidence. Acceptance `infra/tests/m6_flow.sh` PASS live: agent task `swarm-lab/isv-product#2` → corridor (PR #3, CI, review, HITL) → canary `isv-product:ca1fef1` promoted; same commit with `FAULT_ERROR_RATE=0.5` → `error-ratio` failed → rolled back, postmortem written, prod back on `ca1fef1`.
@@ -80,14 +82,13 @@ Runs 31 and 32 (`isv-product#12`, `#13`) were casualties of findings 3–6: clos
 - **Next: M6 (canary rollout + post-rollout metric analysis)** — and from now on, suitable platform tasks go through the self-development corridor (AGENTS.md §11); lessons: run 19 failed on the flow's `done_when` (bare `uv run` without `--all-packages`), not on the agent.
 - Open follow-ups: TODO.md "Self-development level 2 follow-ups", "M5 follow-ups", "M4c follow-ups".
 - M4 closed earlier the same day: release [v0.4.0](https://github.com/kryadov/ai-based-isv/releases/tag/v0.4.0).
-Work moved to a no-GPU Windows workstation:
+Work moved to the Windows workstation:
 - **Stand:** Rancher Desktop's built-in k3s plus the toolbox container (AGENTS.md §10; INSTALL.md "Windows (Rancher Desktop + toolbox)").
 - **LLM:** external. Everything goes to the z.ai GLM Coding Plan; OpenRouter ONLY once the z.ai plan limit is exhausted, and keys go `.env` → OpenBao (AGENTS.md §10).
 - **Final-review findings:** I1–I3 fixed. For I2+I3, sandboxes read tasks through the read-only `task-reader`, and NetworkPolicy keeps the write-capable `task-source` host-only.
 - **Acceptance on the new stand:** see "Verified acceptance flows".
-- **Previous move:** `docs/superpowers/HANDOFF-2026-11-12.md`.
 
-Last updated: 2026-11-23 (M12 hardening on feat/m12-hardening; live acceptance pending)
+Last updated: 2026-12-04 (role aliases `agent`/`reviewer`; full external models only)
 
 ## What this project is
 
@@ -105,9 +106,9 @@ The full L0 infrastructure stands up via `org-bootstrap apply` / `infra/scripts/
 - **kube-prometheus-stack** (Prometheus + Grafana :30082). **Loki + Alloy** (pod logs). On moby, Alloy also mounts `/var/lib/docker/containers`, because `/var/log/pods/*` are symlinks there.
 - **OpenProject** (deployed healthy; password/basic-auth login broken in v17-slim — see TODO)
 - **LiteLLM gateway** (:30084; master key in OpenBao `secret/litellm/master`; CNPG db `litellm`):
-  - aliases: `qwen3` (agent model, real tool_calls) → z.ai `glm-5.3`; `qwen-coder` (light, thinking disabled) → z.ai `glm-5.3-flash`;
+  - role aliases (2026-12-04; full external models only): `agent` (executor, planner, judge, memory-extractor; real tool_calls) → z.ai `glm-5.3`;
   - `reviewer` → z.ai `glm-5.3` (fallback `reviewer-fallback` = OpenRouter `moonshotai/kimi-k3.1-pro`);
-  - **OpenRouter ONLY on the z.ai plan limit** (owner directive, 2026-11-15): the proxy callback `infra/litellm/zai_limit_gate.py` sets `disable_fallbacks` on every request until z.ai answers HTTP 429; then z.ai is parked for 300 s and the fallbacks `qwen3-openrouter` (`z-ai/glm-5.3`), `qwen-coder-openrouter` (`deepseek/deepseek-v4.1-flash`), `reviewer-fallback` carry the traffic. Other z.ai errors are retried on z.ai (`retry_policy`) and never rerouted. Verified live: requests served by `api.z.ai` with 0 attempted fallbacks, a z.ai 400 stays a 400, `/active/callbacks` lists `ZaiLimitGate`;
+  - **OpenRouter ONLY on the z.ai plan limit** (owner directive, 2026-11-15): the proxy callback `infra/litellm/zai_limit_gate.py` sets `disable_fallbacks` on every request until z.ai answers HTTP 429; then z.ai is parked for 300 s and the fallbacks `agent-openrouter` (`z-ai/glm-5.3`) and `reviewer-fallback` carry the traffic. Other z.ai errors are retried on z.ai (`retry_policy`) and never rerouted. Verified live: requests served by `api.z.ai` with 0 attempted fallbacks, a z.ai 400 stays a 400, `/active/callbacks` lists `ZaiLimitGate`;
   - keys: `.env` → OpenBao `secret/litellm/{zai,openrouter}` → Secret `litellm-provider`;
   - the section waits with `rollout status`, not `wait Available`.
 - **Agent sandboxes** (namespace `agents`: PVC, default-deny + allow NetworkPolicies) and **MCP servers** (FastMCP, streamable HTTP):
@@ -141,7 +142,7 @@ Status on the Rancher/toolbox stand (2026-11-15): **all eight PASS**, run one at
 - m2a, m2b, m2c, m2d, m3, m4a, m4b, m4c.
 - m4c includes the I2/I3 NetworkPolicy evidence: the reader lists no write tools; `task-source` is denied from `agents` and from another namespace; host NodePort 30085 works.
 - The OpenRouter fallback aliases also return real `tool_calls` (checked directly).
-- m4b used to fail on the old stand's local qwen3 model quality; on glm-5.3 via z.ai it passes.
+- m4b passes on glm-5.3 via z.ai.
 
 Code gates: `ruff check` / `ruff format --check` / `mypy packages apps` / `pytest` are green (prefix each with `./infra/scripts/toolbox.sh uv run`).
 
@@ -206,7 +207,7 @@ The worker drives the tracker status loop (In Progress → Done/Blocked with evi
 ## Releases / conventions
 
 - Tags/releases per milestone, changelog from merged PRs: `./infra/scripts/release.sh v0.x.y` (spec §13.8). Published: **v0.1.0** (M1), **v0.2.0** (M2 close), **v0.3.0** (M3 close), **v0.4.0** (M4 close, 2026-11-15), **v0.5.0** (M5 close, 2026-11-15), **v0.6.0** (§13.7 level 2: first self-made change, 2026-11-15). **v0.7.0** (M6 close, 2026-11-16), **v0.8.0** (M7 close, 2026-11-16), **v0.9.0** (M8 close, 2026-11-16), **v0.10.0** (M9 close, 2026-11-16), **v1.0.0** (M10 close, 2026-11-16).
-- Recursive self-development (platform builds itself): spec §13.7 — level 1 (meta-automations on our own logs) after M3, level 2 (this repo as a target project via tracker+pipeline) — ACHIEVED 2026-11-15 (v0.6.0, AGENTS.md §11). Model/subscription routing research for that path: `docs/superpowers/research/2026-11-14-model-subscriptions-routing.md`.
+- Recursive self-development (platform builds itself): spec §13.7 — level 1 (meta-automations on our own logs) after M3, level 2 (this repo as a target project via tracker+pipeline) — ACHIEVED 2026-11-15 (v0.6.0, AGENTS.md §11).
 - External projects deliver tested release artifacts / Docker images to the org registry (spec §13.5); offboarding in v0 via `org-bootstrap offboard` (spec §13.6).
 - Onboarding per project kind (§13.1): per-kind repo templates + tutorials planned (TODO), wizard v0 in CLI, Projects UI in M10 — confirmed by owner.
 

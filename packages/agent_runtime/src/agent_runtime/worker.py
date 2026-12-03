@@ -1024,7 +1024,7 @@ async def worker_loop(
 
 
 def _default_extractor(settings: WorkerSettings, http: httpx.AsyncClient) -> Extractor:
-    """memory-extractor via the host-reachable LiteLLM light alias (fail-open)."""
+    """memory-extractor via the host-reachable LiteLLM ``agent`` alias (fail-open)."""
 
     async def extract(task: str, changed: list[str], review: str) -> list[dict[str, str]]:
         return await extract_lessons(

@@ -232,7 +232,7 @@ Every finished task leaves a trace in **project episodic memory**:
 - deploy verdicts;
 - rollback postmortems;
 - terminal failures;
-- up to two lessons written by the light-model **memory-extractor**.
+- up to two lessons written by the **memory-extractor**.
 
 The next task on the same project gets the most relevant episodes (by overlapping paths and shared words) appended to its prompt, so agents do not repeat a rolled-back mistake. The episode ids are recorded in the session log (`memory_slice`).
 

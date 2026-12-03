@@ -15,7 +15,7 @@ MANIFEST = ROOT / "infra" / "litellm" / "deployment.yaml"
 BOOTSTRAP = ROOT / "infra" / "scripts" / "bootstrap.sh"
 
 ZAI_BASE = "https://api.z.ai/api/coding/paas/v4"
-ALIASES = ("qwen3", "qwen-coder")
+ALIASES = ("agent",)
 
 
 def _docs() -> list[dict[str, Any]]:
@@ -74,7 +74,7 @@ def test_provider_keys_come_from_an_optional_secret() -> None:
         assert ref == {"name": "litellm-provider", "key": key, "optional": True}
 
 
-def test_bootstrap_has_no_host_ollama_wiring() -> None:
+def test_bootstrap_has_no_host_model_wiring() -> None:
     text = BOOTSTRAP.read_text(encoding="utf-8")
     assert "host.lima.internal" not in text
     assert "getent hosts" not in text  # no host-IP discovery for a host model server
@@ -103,11 +103,19 @@ def test_dotenv_is_gitignored_but_example_is_not() -> None:
     assert "!.env.example" in ignore
 
 
-def test_light_alias_disables_reasoning() -> None:
-    # glm-5.3-flash thinks by default: a short completion (m2c gateway check,
-    # max_tokens=16) is spent entirely on reasoning and comes back empty.
-    params = _models()["qwen-coder"]
-    assert params["extra_body"]["thinking"] == {"type": "disabled"}
+def test_aliases_are_roles_on_full_models() -> None:
+    # Owner directive (2026-12-04): full external models only — aliases name a
+    # role, never a model, and none routes to a flash/cheap or self-hosted model.
+    models = _models()
+    assert set(models) == {"agent", "agent-openrouter", "reviewer", "reviewer-fallback"}
+    assert _fallbacks() == {"agent": ["agent-openrouter"], "reviewer": ["reviewer-fallback"]}
+    banned = ("flash", "deep" + "seek", "oll" + "ama", "localhost", "mini", "haiku")
+    for name, params in models.items():
+        assert not any(word in params["model"] for word in banned), name
+    assert models["agent"]["model"] == "openai/glm-5.3"
+    assert models["agent-openrouter"]["model"] == "openrouter/z-ai/glm-5.3"
+    assert models["reviewer"]["model"] == "openai/glm-5.3"
+    assert models["reviewer-fallback"]["model"] == "openrouter/moonshotai/kimi-k3.1-pro"
 
 
 def test_bootstrap_waits_for_the_new_litellm_rollout() -> None:

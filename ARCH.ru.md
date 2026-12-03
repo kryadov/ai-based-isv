@@ -53,8 +53,8 @@ flowchart TB
         end
         AG["agent-воркеры\n(M3+: claim вершин)"]
     end
-    ZAI["(z.ai GLM Coding Plan\nqwen3 → glm-5.3\nqwen-coder → glm-5.3-flash)"]
-    ORT["(OpenRouter API — только при лимите z.ai\nglm-5.3 / deepseek-v4.1-flash / kimi)"]
+    ZAI["(z.ai GLM Coding Plan\nagent, reviewer → glm-5.3)"]
+    ORT["(OpenRouter API — только при лимите z.ai\nglm-5.3 / kimi-k3.1-pro)"]
     LL -->|основной, ключи из OpenBao| ZAI
     LL -.->|при лимите плана 429| ORT
     GH["GitHub (public)\nканонический репо платформы + CI"] -.-> AR
@@ -234,9 +234,9 @@ flowchart LR
 | **architect** | специалист | ревью спеки/дизайна, инварианты, предложения reuse, проверки дрейфа | спека + ревью | git read, память |
 | **developer** | исполнитель | реализация одной вершины (код + локальные тесты), обработка замечаний бот-ревью | исполнение (open-code harness) | git, gitea, ci, litellm |
 | **tester** | специалист/исполнитель | написание/поддержка тестов, flaky-hunter, покрытие, приёмка release-кандидата | исполнение + релиз | git, ci, evals |
-| **reviewer (бот)** | лёгкий агент | первый проход код-ревью на PR, дедуп находок, severity-метки | гейты | gitea, ci read |
+| **reviewer (бот)** | агент | первый проход код-ревью на PR, дедуп находок, severity-метки | гейты | gitea, ci read |
 | **security** | специалист | ревью SAST/зависимости/секреты, threat modeling, аудит безопасного харнесса | гейты + automations | ci read, сканеры |
-| **judge** | лёгкий агент | решение о завершении: проверка evidence по `done_when`, sanity session log | по вершине + руну | память read |
+| **judge** | агент | решение о завершении: проверка evidence по `done_when`, sanity session log | по вершине + руну | память read |
 | **support** | исполнитель | тикеты поддержки, черновики пост-мортемов, воспроизведение регрессий | цикл поддержки | трекер, git, наблюдаемость |
 | **maintenance (janitor)** | исполнитель | свипы: мёртвый код, осиротевшие тесты, дрейф док/OpenAPI, hygiene памяти | automations | git, ci |
 | **release** | исполнитель | сборка дистрибутивов: архив, Docker-образы, checksums+SBOM (внешние проекты, §13.5) | канал релизов | gitea registry, ci |
@@ -275,7 +275,7 @@ flowchart TB
 - **Запись** воркером при закрытии вершины, fail-open:
   - `deploy` (маркер успеха) или `postmortem` (откат);
   - `failure` (терминальный провал, исчерпанные попытки);
-  - `lesson` от **memory-extractor** (лёгкая модель, не больше 2 на задачу).
+  - `lesson` от **memory-extractor** (алиас `agent`, не больше 2 на задачу).
 - **Retrieval на старте вершины:** срез попадает в промпт агента («Project memory (lessons from earlier tasks — follow them)»), а его id — в session log (`memory_slice`).
 - **Org-память:** репо Gitea `swarm-lab/org-memory` с `lessons/` и `reuse-catalog.yaml` (reuse-каталог v1), под check-профилем docs.
   - `org-bootstrap memory promote --episode N` открывает PR на ревью человеку.
