@@ -121,8 +121,9 @@ section_vault() {
   if echo "$STATUS_OUT" | grep "Sealed" | grep -q "true"; then
     ukey="$(python3 -c 'import json;print(json.load(open("'"$keys_file"'"))["unseal_keys_b64"][0])' 2>/dev/null || true)"
     [ -n "$ukey" ] || { echo "vault: нет unseal-ключей ($keys_file)"; exit 1; }
-    # the key travels over stdin (`-`), never argv (M12)
-    printf '%s\n' "$ukey" | kubectl -n "$NS" exec -i "$POD" -- env BAO_ADDR=http://127.0.0.1:8200 bao operator unseal - >/dev/null
+    # the key travels over stdin, never argv (M12). The unseal subcommand takes a "-"
+    # argument as the key itself; `bao write ... key=-` reads the value from stdin.
+    printf '%s' "$ukey" | kubectl -n "$NS" exec -i "$POD" -- env BAO_ADDR=http://127.0.0.1:8200 bao write sys/unseal key=- >/dev/null
   fi
   echo "$STATUS_OUT" | grep -E "Initialized|Sealed"
   # OpenBao 2.x не монтирует secret/ автоматически — включаем kv-v2 (идемпотентно)

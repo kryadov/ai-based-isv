@@ -65,6 +65,14 @@ def test_no_secret_reaches_argv_anywhere_in_bootstrap() -> None:
     assert not re.search(r"operator unseal \"\$", text)
 
 
+def test_unseal_reads_the_key_from_stdin_through_the_api_write() -> None:
+    # `bao operator unseal -` treats "-" as the key itself (HTTP 400 "must be a valid
+    # hex or base64 string"); only `bao write sys/unseal key=-` reads the value from stdin.
+    text = BOOTSTRAP.read_text(encoding="utf-8")
+    assert "operator unseal -" not in text
+    assert re.search(r"\| kubectl [^\n]*exec -i [^\n]*bao write [^\n]*sys/unseal key=-", text)
+
+
 def test_section_platform_writes_identity_tokens_and_only_hashes_reach_the_cluster() -> None:
     body = "".join(
         _section(n) for n in ("section_platform", "platform_api_tokens", "apply_agent_api_secret")
